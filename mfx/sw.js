@@ -1,5 +1,5 @@
 // Service worker minimo: serve per poter installare MAGICFLYER-X come app. La pagina vera è su script.google.com.
-var C = 'mfx-v1';
+var C = 'mfx-v2';
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(['./', 'manifest.json', 'icona-192.png', 'icona-512.png']); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', function (e) {
