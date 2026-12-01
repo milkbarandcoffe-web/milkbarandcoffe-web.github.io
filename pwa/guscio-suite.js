@@ -178,6 +178,7 @@
     if (u.indexOf('bolla=1') < 0) u += '&bolla=1';
     if (u !== cx.url) { cx.url = u; if (cx.ov) { cx.ov.remove(); cx.ov = null; cx.fr = null; cx.win = null; cx.aperto = false; } }
     cxMostra();
+    if (!cx.ov) cxCrea(); // caricamento in anticipo
   }
   function cxStile() {
     if (D.getElementById('cxs')) return;
@@ -234,27 +235,31 @@
     cx.bt.style.setProperty('--cxs', kk.su);
     cx.bt.style.display = (cx.aperto || aperta === 'CLAUDIO-X') ? 'none' : 'flex';
   }
+  // 02/12/2026: Claudio si carica in anticipo (foglio nascosto) appena il guscio riceve il suo link: al primo tocco, di solito sulla home
+  // appena aperta, il foglio e gia pronto invece di caricare da zero (Apps Script a freddo ci mette qualche secondo).
+  function cxCrea() {
+    var o = D.createElement('div'); o.id = 'cxo'; o.style.display = 'none';
+    var fg = D.createElement('div'); fg.className = 'fg';
+    var at = D.createElement('div'); at.className = 'at'; at.innerHTML = '<i></i>';
+    var f = D.createElement('iframe'); f.allow = 'clipboard-write; camera; microphone';
+    f.src = cx.url + '&app=' + encodeURIComponent(cxNome());
+    fg.appendChild(f); fg.appendChild(at); o.appendChild(fg);
+    o.addEventListener('click', function (ev) { if (ev.target === o) cxChiudi(); });
+    D.body.appendChild(o); cx.ov = o; cx.fr = f; cx.at = at; cx.chiuso = Date.now(); cx.usato = false;
+    clearTimeout(cx.T); cx.T = setTimeout(cxPronto, 15000); // riserva: se Claudio non risponde, il cerchio sparisce comunque
+  }
   function cxApri() {
     if (!cx.url) return;
     cxStile();
-    if (cx.ov && Date.now() - (cx.chiuso || 0) > 15 * 60000) { cx.ov.remove(); cx.ov = null; cx.fr = null; cx.win = null; } // chiusa da un po': chat nuova, non quella di prima
-    if (!cx.ov) {
-      var o = D.createElement('div'); o.id = 'cxo';
-      var fg = D.createElement('div'); fg.className = 'fg';
-      var at = D.createElement('div'); at.className = 'at'; at.innerHTML = '<i></i>';
-      var f = D.createElement('iframe'); f.allow = 'clipboard-write; camera; microphone';
-      f.src = cx.url + '&app=' + encodeURIComponent(cxNome());
-      fg.appendChild(f); fg.appendChild(at); o.appendChild(fg);
-      o.addEventListener('click', function (ev) { if (ev.target === o) cxChiudi(); });
-      D.body.appendChild(o); cx.ov = o; cx.fr = f; cx.at = at;
-      clearTimeout(cx.T); cx.T = setTimeout(cxPronto, 15000); // riserva: se Claudio non risponde, il cerchio sparisce comunque
-    } else { cx.ov.style.display = 'block'; cxDimmi(); }
+    if (cx.ov && cx.usato && Date.now() - (cx.chiuso || 0) > 15 * 60000) { cx.ov.remove(); cx.ov = null; cx.fr = null; cx.win = null; } // chiusa da un po': chat nuova, non quella di prima
+    if (!cx.ov) cxCrea();
+    cx.ov.style.display = 'block'; cxDimmi();
     var kc = cxColori(); cx.ov.style.setProperty('--cxc', parseInt(kc.hx.slice(1, 3), 16) + ',' + parseInt(kc.hx.slice(3, 5), 16) + ',' + parseInt(kc.hx.slice(5, 7), 16));
     try { // il foglio si apre dalla bolla
       var fgE = cx.ov.firstChild, rb = cx.bt.getBoundingClientRect(), rf = fgE.getBoundingClientRect();
       fgE.style.transformOrigin = (rb.left + rb.width / 2 - rf.left) + 'px ' + (rb.top + rb.height / 2 - rf.top) + 'px';
     } catch (x) {}
-    cx.aperto = true; cxMostra();
+    cx.aperto = true; cx.usato = true; cxMostra();
   }
   function cxPronto() { clearTimeout(cx.T); if (cx.at) { cx.at.remove(); cx.at = null; } cxDimmi(); }
   // senza argomento chiude il foglio; con true (cambio app) lo chiude senza ridisegnare la bolla (lo fa il chiamante)
