@@ -185,17 +185,11 @@
     st.textContent = '@keyframes cxgira{to{transform:rotate(360deg)}}' +
       '#cxb{position:fixed;z-index:20;width:60px;height:60px;border-radius:50%;border:0;padding:0;background:none;display:none;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}' +
       '#cxb:active{transform:scale(.9)}' +
-      // bolla di sapone: colore dell'app sotto, un po' trasparente, riflesso in alto a sinistra, bordo chiaro, galleggia piano
-      '#cxb .bb{position:absolute;inset:0;border-radius:50%;pointer-events:none;animation:cxgalla 5s ease-in-out infinite;' +
-        'background:radial-gradient(circle at 30% 24%,rgba(255,255,255,.85) 0,rgba(255,255,255,.3) 9%,rgba(255,255,255,0) 28%),' +
-        'radial-gradient(circle at 70% 82%,rgba(255,255,255,.35) 0,rgba(255,255,255,0) 22%),' +
-        'radial-gradient(circle at 50% 50%,rgba(var(--cxc),.42) 0,rgba(var(--cxc),.62) 62%,rgba(var(--cxc),.88) 100%);' +
-        'box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6),inset 0 -5px 9px rgba(255,255,255,.22),0 5px 14px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}' +
-      '#cxb svg{position:absolute;left:11px;top:11px;width:38px;height:38px;pointer-events:none;color:var(--cxs);animation:cxgalla 5s ease-in-out infinite}' +
-      '#cxb .oc{transform-origin:center;transform-box:fill-box;animation:cxbatti 5.5s infinite}' +
-      '@keyframes cxgalla{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}' +
-      '@keyframes cxbatti{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}' +
-      '@media (prefers-reduced-motion:reduce){#cxb .bb,#cxb svg,#cxb .oc{animation:none}}' +
+      // Claudio (immagine dell'utente, pwa/claudio.png) e la bolla: galleggia piano, bordo bianco sottile e alone nel colore dell'app sotto
+      '#cxb .bb{position:absolute;left:-4px;top:-4px;width:68px;height:68px;object-fit:contain;pointer-events:none;-webkit-user-drag:none;user-select:none;animation:cxgalla 5s ease-in-out infinite;' +
+        'filter:drop-shadow(0 0 1.5px rgba(255,255,255,.95)) drop-shadow(0 0 1.5px rgba(255,255,255,.8)) drop-shadow(0 3px 7px rgba(var(--cxc),.85))}' +
+      '@keyframes cxgalla{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-3px) rotate(3deg)}}' +
+      '@media (prefers-reduced-motion:reduce){#cxb .bb{animation:none}}' +
       '#cxo{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.28)}' +
       // foglio a bolla: piu piccolo, bordo chiaro, riflesso e alone del colore dell'app; sfoca quello che c'e sotto
       '#cxo .fg{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));top:13vh;border-radius:30px;overflow:hidden;' +
@@ -213,8 +207,7 @@
     cxStile();
     if (!cx.bt) {
       var b = D.createElement('button'); b.id = 'cxb'; b.setAttribute('aria-label', 'CLAUDIO-X'); b.title = 'CLAUDIO-X';
-      // faccia di Claudio: due occhi che ogni tanto battono e un sorriso, nel colore del testo dell'app
-      b.innerHTML = '<span class="bb"></span><svg viewBox="0 0 32 32" fill="currentColor" stroke="currentColor"><ellipse class="oc" cx="11.5" cy="14" rx="2.2" ry="2.9" stroke="none"/><ellipse class="oc" cx="20.5" cy="14" rx="2.2" ry="2.9" stroke="none"/><circle cx="7.6" cy="20" r="2.1" stroke="none" opacity=".25"/><circle cx="24.4" cy="20" r="2.1" stroke="none" opacity=".25"/><path d="M10.5 20.2Q16 25.6 21.5 20.2" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg>';
+      b.innerHTML = '<img class="bb" src="/pwa/claudio.png" alt="" draggable="false">';
       var pos = null; try { pos = JSON.parse(get('cxpos') || 'null'); } catch (x) {}
       b.style.right = '12px'; b.style.bottom = 'calc(env(safe-area-inset-bottom,0px) + 96px)';
       var metti = function (l, t) {
