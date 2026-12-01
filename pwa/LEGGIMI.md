@@ -42,3 +42,5 @@ La chiave/PIN/codice del dispositivo di ogni app lo tiene SEMPRE il guscio (gith
 - Nella suite (`guscio-suite.js`) vale lo stesso: se il link dell'app non ha `?k=` il guscio ricorda la chiave per quell'app (`appx_msx_ak_<link>`) e la rimette nelle aperture successive.
 - Se l'app ha gia un `k` con altro significato (IPRATICO-X: `k` dei camerieri) il codice del proprietario si distingue dal prefisso (`o...`).
 - Chiave scaduta o PIN cambiato: la pagina chiede il PIN e rimanda la chiave nuova.
+
+- Dopo ogni modifica al guscio cambia il numero ?v= nel tag script di msx/index.html (e delle altre app): GitHub Pages fa tenere il file al telefono fino a 10 minuti, anche dopo disinstalla/reinstalla (01/12/2026, bolla vecchia ancora visibile).
