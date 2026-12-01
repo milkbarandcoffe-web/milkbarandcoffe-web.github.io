@@ -68,7 +68,7 @@
   // Ritorno alla suite: si toglie la cornice dell'app; la suite e gia li e si aggiorna da sola ({appx:'tornato'}).
   function aCasa() {
     if (fa) { fa.remove(); fa = null; }
-    aperta = null; url = casa;
+    aperta = null; url = casa; cx.ac = ''; cx.as = '';
     if (!D.getElementById('fc')) { apri(); return; }
     if (casaWin) { try { casaWin.w.postMessage({appx: 'tornato'}, casaWin.o); } catch (x) {} }
     cxDimmi(); cxMostra();
@@ -105,13 +105,14 @@
     var d = e.data || {}, t;
     if (!/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(String(e.origin || ''))) return;
     // Bolla di Claudio (CLAUDIO-X 0.3, passo 2): la suite manda il link di Claudio, Claudio manda "pronto" quando la pagina e caricata.
-    if (d.appx === 'claudio') { cxLink(String(d.url || ''), d.colore); return; }
+    if (d.appx === 'claudio') { cxLink(String(d.url || '')); return; }
     if (d.appx === 'claudio-pronto') { cx.win = {w: e.source, o: e.origin}; cxPronto(); return; }
     if (d.appx === 'apri') {
       var u = String(d.url || ''), c = /^#[0-9a-fA-F]{6}$/.test(String(d.colore || '')) ? d.colore : C;
       if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?[\w=&%.-]*$/.test(u)) return;
       try { e.source.postMessage({appx: 'ok'}, e.origin); } catch (x) {}
       casaWin = {w: e.source, o: e.origin}; // la pagina della suite: le si dice quando si torna
+      cx.ac = c; cx.as = /^#[0-9a-fA-F]{6}$/.test(String(d.su || '')) ? d.su : '#ffffff'; // la bolla prende il colore dell'app aperta
       cambia(u, c, String(d.nome || 'app'));
       return;
     }
@@ -156,13 +157,12 @@
   // Un solo Claudio per tutta la suite: bolla trascinabile sopra qualunque app (e sopra la home della suite). Al tocco si apre CLAUDIO-X
   // in un foglio sopra l'app (cornice tenuta viva: stessa chat, stessa pagina). A ogni cambio app il guscio dice a Claudio {appx:'inapp', nome}.
   // Il link di Claudio (col PIN) lo manda la pagina di MAGICSUITE-X dalla scheda APP: nessun link scritto qui. Solo nel guscio della suite.
-  var cx = {url: '', col: '#a8d400', win: null, ov: null, fr: null, bt: null, aperto: false, T: null};
+  var cx = {url: '', ac: '', as: '', win: null, ov: null, fr: null, bt: null, aperto: false, T: null};
   function cxNome() { return aperta || 'MAGICSUITE-X'; }
   function cxDimmi() { if (cx.win) { try { cx.win.w.postMessage({appx: 'inapp', nome: cxNome()}, cx.win.o); } catch (x) {} } }
-  function cxLink(u, c) {
+  function cxLink(u) {
     if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?[\w=&%.-]*$/.test(u)) return;
     if (u.indexOf('bolla=1') < 0) u += '&bolla=1';
-    cx.col = /^#[0-9a-fA-F]{6}$/.test(String(c || '')) ? c : cx.col;
     if (u !== cx.url) { cx.url = u; if (cx.ov) { cx.ov.remove(); cx.ov = null; cx.fr = null; cx.win = null; cx.aperto = false; } }
     cxMostra();
   }
@@ -170,8 +170,19 @@
     if (D.getElementById('cxs')) return;
     var st = D.createElement('style'); st.id = 'cxs';
     st.textContent = '@keyframes cxgira{to{transform:rotate(360deg)}}' +
-      '#cxb{position:fixed;z-index:20;width:56px;height:56px;border-radius:50%;border:0;padding:0;display:none;align-items:center;justify-content:center;box-shadow:0 3px 12px rgba(0,0,0,.35);touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
-      '#cxb svg{width:30px;height:30px;pointer-events:none}' +
+      '#cxb{position:fixed;z-index:20;width:60px;height:60px;border-radius:50%;border:0;padding:0;background:none;display:none;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}' +
+      '#cxb:active{transform:scale(.9)}' +
+      // bolla di sapone: colore dell'app sotto, un po' trasparente, riflesso in alto a sinistra, bordo chiaro, galleggia piano
+      '#cxb .bb{position:absolute;inset:0;border-radius:50%;pointer-events:none;animation:cxgalla 5s ease-in-out infinite;' +
+        'background:radial-gradient(circle at 30% 24%,rgba(255,255,255,.85) 0,rgba(255,255,255,.3) 9%,rgba(255,255,255,0) 28%),' +
+        'radial-gradient(circle at 70% 82%,rgba(255,255,255,.35) 0,rgba(255,255,255,0) 22%),' +
+        'radial-gradient(circle at 50% 50%,rgba(var(--cxc),.42) 0,rgba(var(--cxc),.62) 62%,rgba(var(--cxc),.88) 100%);' +
+        'box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6),inset 0 -5px 9px rgba(255,255,255,.22),0 5px 14px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}' +
+      '#cxb svg{position:absolute;left:11px;top:11px;width:38px;height:38px;pointer-events:none;color:var(--cxs);animation:cxgalla 5s ease-in-out infinite}' +
+      '#cxb .oc{transform-origin:center;transform-box:fill-box;animation:cxbatti 5.5s infinite}' +
+      '@keyframes cxgalla{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}' +
+      '@keyframes cxbatti{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}' +
+      '@media (prefers-reduced-motion:reduce){#cxb .bb,#cxb svg,#cxb .oc{animation:none}}' +
       '#cxo{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45)}' +
       '#cxo .fg{position:absolute;left:0;right:0;bottom:0;top:7vh;background:#fff;border-radius:18px 18px 0 0;overflow:hidden}' +
       '#cxo iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}' +
@@ -183,12 +194,13 @@
     if (!cx.url || !D.getElementById('fc')) { if (cx.bt) cx.bt.style.display = 'none'; return; }
     cxStile();
     if (!cx.bt) {
-      var b = D.createElement('button'); b.id = 'cxb'; b.setAttribute('aria-label', 'Claudio');
-      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#2b3a00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><circle cx="9" cy="12" r=".6" fill="#2b3a00"/><circle cx="13" cy="12" r=".6" fill="#2b3a00"/><circle cx="17" cy="12" r=".6" fill="#2b3a00"/></svg>';
+      var b = D.createElement('button'); b.id = 'cxb'; b.setAttribute('aria-label', 'CLAUDIO-X'); b.title = 'CLAUDIO-X';
+      // faccia di Claudio: due occhi che ogni tanto battono e un sorriso, nel colore del testo dell'app
+      b.innerHTML = '<span class="bb"></span><svg viewBox="0 0 32 32" fill="currentColor" stroke="currentColor"><ellipse class="oc" cx="11.5" cy="14" rx="2.2" ry="2.9" stroke="none"/><ellipse class="oc" cx="20.5" cy="14" rx="2.2" ry="2.9" stroke="none"/><circle cx="7.6" cy="20" r="2.1" stroke="none" opacity=".25"/><circle cx="24.4" cy="20" r="2.1" stroke="none" opacity=".25"/><path d="M10.5 20.2Q16 25.6 21.5 20.2" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg>';
       var pos = null; try { pos = JSON.parse(get('cxpos') || 'null'); } catch (x) {}
-      b.style.right = '14px'; b.style.bottom = 'calc(env(safe-area-inset-bottom,0px) + 96px)';
+      b.style.right = '12px'; b.style.bottom = 'calc(env(safe-area-inset-bottom,0px) + 96px)';
       var metti = function (l, t) {
-        l = Math.max(0, Math.min(innerWidth - 56, l)); t = Math.max(0, Math.min(innerHeight - 56, t));
+        l = Math.max(0, Math.min(innerWidth - 60, l)); t = Math.max(0, Math.min(innerHeight - 60, t));
         b.style.left = l + 'px'; b.style.top = t + 'px'; b.style.right = 'auto'; b.style.bottom = 'auto'; return [l, t];
       };
       if (pos && pos.length === 2) metti(pos[0], pos[1]);
@@ -206,7 +218,9 @@
       window.addEventListener('resize', function () { if (b.style.left) metti(b.offsetLeft, b.offsetTop); });
       D.body.appendChild(b); cx.bt = b;
     }
-    cx.bt.style.background = cx.col;
+    var hx = /^#[0-9a-fA-F]{6}$/.test(cx.ac) ? cx.ac : ((/^#[0-9a-fA-F]{6}$/.test(C) ? C : '#4e342e')), su = /^#[0-9a-fA-F]{6}$/.test(cx.as) ? cx.as : (cx.ac ? '#ffffff' : (/^#[0-9a-fA-F]{6}$/.test(SU) ? SU : '#ffffff'));
+    cx.bt.style.setProperty('--cxc', parseInt(hx.slice(1, 3), 16) + ',' + parseInt(hx.slice(3, 5), 16) + ',' + parseInt(hx.slice(5, 7), 16));
+    cx.bt.style.setProperty('--cxs', su);
     cx.bt.style.display = (cx.aperto || aperta === 'CLAUDIO-X') ? 'none' : 'flex';
   }
   function cxApri() {
