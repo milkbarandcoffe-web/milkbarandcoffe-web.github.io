@@ -16,8 +16,9 @@
     // chiave del link scartata dall'app (corretta con ENTRA): l'icona la ripete a ogni apertura, vale quella salvata
     if (t && t === get('scarta')) t = '';
     if (t) set('tok', t); else t = get('tok') || '';
-    if (!t) { scrivi('<h2>Link incompleto</h2><p>Apri il link che ti è arrivato per mail.</p>'); return; }
-    url += (url.indexOf('?') < 0 ? '?' : '&') + A.param + '=' + t;
+    if (!t && !A.opzionale) { scrivi('<h2>Link incompleto</h2><p>Apri il link che ti è arrivato per mail.</p>'); return; }
+    // opzionale (IPRATICO-X, 01/12/2026): senza chiave l'app si apre lo stesso e chiede il PIN; poi manda {appx:'chiave'} e il guscio la ricorda
+    if (t) url += (url.indexOf('?') < 0 ? '?' : '&') + A.param + '=' + t;
   }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   var css = D.createElement('style');

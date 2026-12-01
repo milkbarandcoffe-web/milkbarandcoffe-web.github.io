@@ -14,7 +14,7 @@ Un'app Apps Script non si può installare da sola (gira dentro una pagina di Goo
 - Dopo l'installazione: "App installata ✓, per completare riaprila dall'icona" + OK (chiude la scheda, se il browser lo permette).
 - Dall'icona: apre subito l'app. Con `?diretto=1` apre l'app anche nel browser. "Apri senza installare" salta la guida (ricordato sul telefono).
 
-App esistenti: `ipx/` (IPRATICO-X), `mio/` (Il mio listino dei camerieri, `param: 'k'`), `mpx/` (PRINT-X, ex MAGICPRINT-X, `param: 'k'`), `msx/` (MAGICSUITE-X, marrone scuro #4e342e, `param: 'k'`, guscio della suite `pwa/guscio-suite.js`), `ox/` (ORDINI-X, giallo #f9a825, `param: 'k'`, testo scuro), `pnx/` (PIENISSIMO-X, verde menta #7ddc9c, `param: 'k'`, testo scuro), `clx/` (CLAUDIO-X, verde acido #a8d400, `param: 'k'`, testo scuro, 28/11/2026)., `mfx/` (GRAFICA-X, ex MAGICFLYER-X, rosso #d40000, `param: 'k'`, nome cambiato il 30/11/2026).
+App esistenti: `ipx/` (IPRATICO-X, `param: 'k'` + `opzionale: true` dal 01/12/2026), `mio/` (Il mio listino dei camerieri, `param: 'k'`), `mpx/` (PRINT-X, ex MAGICPRINT-X, `param: 'k'`), `msx/` (MAGICSUITE-X, marrone scuro #4e342e, `param: 'k'`, guscio della suite `pwa/guscio-suite.js`), `ox/` (ORDINI-X, giallo #f9a825, `param: 'k'`, testo scuro), `pnx/` (PIENISSIMO-X, verde menta #7ddc9c, `param: 'k'`, testo scuro), `clx/` (CLAUDIO-X, verde acido #a8d400, `param: 'k'`, testo scuro, 28/11/2026)., `mfx/` (GRAFICA-X, ex MAGICFLYER-X, rosso #d40000, `param: 'k'`, nome cambiato il 30/11/2026).
 
 Regola della suite: ogni app nuova ha il suo guscio qui dal giorno in cui nasce (elenco in `gas-codice/SUITE/gusci.json`).
 
@@ -34,3 +34,11 @@ Nella cornice dell'app il microfono non e permesso (iframe senza `allow=micropho
 ## Ricarica e ritorno in suite (27/11/2026)
 - `{appx:'ricarica'}` (tasto ricarica delle app, da pagine Google): il guscio ricarica la cornice. Ricaricare dall'interno della cornice di Google (`location.reload`) lasciava la pagina bianca.
 - `guscio-suite.js`: MAGICSUITE-X resta caricata nella cornice `fc`; ogni app si apre in una cornice nuova sopra (`fa`). Con `{appx:'casa'}` la cornice dell'app si toglie e la suite riceve `{appx:'tornato'}` (alla pagina che aveva mandato 'apri'): mostra le app di prima con il cerchio che gira e si aggiorna.
+
+## REGOLA per tutte le app, presenti e future (01/12/2026)
+La chiave/PIN/codice del dispositivo di ogni app lo tiene SEMPRE il guscio (github.io), mai solo la pagina di Google: su iPhone/iPad la memoria delle pagine Google incorporate non resta e l'app chiederebbe il PIN a ogni apertura (successo a IPRATICO-X fino alla 1.22).
+- Guscio: `param: 'k'` in `index.html`. Se l'app si apre anche senza chiave (chiede lei il PIN) aggiungi `opzionale: true`.
+- App: la pagina legge la chiave da `?k=` (doGet) e, appena la persona la scrive/ottiene (PIN, ENTRA), manda `window.top.postMessage({appx:'chiave', k:CHIAVE}, 'https://milkbarandcoffe-web.github.io')`. Il guscio la salva e riapre l'app con `?k=CHIAVE`.
+- Nella suite (`guscio-suite.js`) vale lo stesso: se il link dell'app non ha `?k=` il guscio ricorda la chiave per quell'app (`appx_msx_ak_<link>`) e la rimette nelle aperture successive.
+- Se l'app ha gia un `k` con altro significato (IPRATICO-X: `k` dei camerieri) il codice del proprietario si distingue dal prefisso (`o...`).
+- Chiave scaduta o PIN cambiato: la pagina chiede il PIN e rimanda la chiave nuova.

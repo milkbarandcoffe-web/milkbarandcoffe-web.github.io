@@ -113,6 +113,9 @@
       try { e.source.postMessage({appx: 'ok'}, e.origin); } catch (x) {}
       casaWin = {w: e.source, o: e.origin}; // la pagina della suite: le si dice quando si torna
       cx.ac = c; cx.as = /^#[0-9a-fA-F]{6}$/.test(String(d.su || '')) ? d.su : '#ffffff'; // la bolla prende il colore dell'app aperta
+      // app con la sua chiave propria (es. IPRATICO-X, link senza ?k=): se il guscio la ricorda gia, si riapre con quella
+      var sk = get('ak_' + u.split('?')[0]);
+      if (sk && !/[?&]k=/.test(u)) u += '&k=' + sk;
       cambia(u, c, String(d.nome || 'app'));
       return;
     }
@@ -122,7 +125,12 @@
     // Chiave nuova scritta dentro un'app aperta dalla suite: si riapre quell'app con la chiave nuova (la chiave della suite non cambia).
     if (d.appx === 'chiave' && aperta) {
       t = String(d.k || '').replace(/[^A-Za-z0-9]/g, '');
-      if (t) cambia(url.replace(/([?&]k=)[^&]*/, '$1' + t), D.querySelector('meta[name=theme-color]').content, aperta);
+      if (t) {
+        var nuovo;
+        if (/[?&]k=/.test(url)) nuovo = url.replace(/([?&]k=)[^&]*/, '$1' + t);
+        else { nuovo = url + '&k=' + t; set('ak_' + url.split('?')[0], t); } // app con chiave propria: il guscio la ricorda
+        cambia(nuovo, D.querySelector('meta[name=theme-color]').content, aperta);
+      }
       return;
     }
     if (!A.param || d.appx !== 'chiave') return;
