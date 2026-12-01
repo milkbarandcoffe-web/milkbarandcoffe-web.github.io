@@ -159,7 +159,12 @@
   // Il link di Claudio (col PIN) lo manda la pagina di MAGICSUITE-X dalla scheda APP: nessun link scritto qui. Solo nel guscio della suite.
   var cx = {url: '', ac: '', as: '', win: null, ov: null, fr: null, bt: null, aperto: false, T: null};
   function cxNome() { return aperta || 'MAGICSUITE-X'; }
-  function cxDimmi() { if (cx.win) { try { cx.win.w.postMessage({appx: 'inapp', nome: cxNome()}, cx.win.o); } catch (x) {} } }
+  // Colore dell'app aperta (bolla e pagina di Claudio) e colore del testo sopra: dalla scheda APP via messaggio 'apri'; sulla home della suite quelli del guscio.
+  function cxColori() {
+    var ok = function (x) { return /^#[0-9a-fA-F]{6}$/.test(String(x)); };
+    return {hx: ok(cx.ac) ? cx.ac : (ok(C) ? C : '#4e342e'), su: ok(cx.as) ? cx.as : (cx.ac ? '#ffffff' : (ok(SU) ? SU : '#ffffff'))};
+  }
+  function cxDimmi() { if (cx.win) { var k = cxColori(); try { cx.win.w.postMessage({appx: 'inapp', nome: cxNome(), colore: k.hx, su: k.su}, cx.win.o); } catch (x) {} } }
   function cxLink(u) {
     if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?[\w=&%.-]*$/.test(u)) return;
     if (u.indexOf('bolla=1') < 0) u += '&bolla=1';
@@ -183,10 +188,15 @@
       '@keyframes cxgalla{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}' +
       '@keyframes cxbatti{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}' +
       '@media (prefers-reduced-motion:reduce){#cxb .bb,#cxb svg,#cxb .oc{animation:none}}' +
-      '#cxo{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45)}' +
-      '#cxo .fg{position:absolute;left:0;right:0;bottom:0;top:7vh;background:#fff;border-radius:18px 18px 0 0;overflow:hidden}' +
-      '#cxo iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}' +
-      '#cxo .at{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;z-index:1}' +
+      '#cxo{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.28)}' +
+      // foglio a bolla: piu piccolo, bordo chiaro, riflesso e alone del colore dell'app; sfoca quello che c'e sotto
+      '#cxo .fg{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));top:13vh;border-radius:30px;overflow:hidden;' +
+        'background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(var(--cxc),.28));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);' +
+        'box-shadow:0 0 0 2px rgba(255,255,255,.7),inset 0 0 36px rgba(var(--cxc),.30),0 10px 38px rgba(var(--cxc),.40);animation:cxpop .28s ease-out}' +
+      '@keyframes cxpop{from{transform:scale(.55);opacity:0}to{transform:scale(1);opacity:1}}' +
+      '#cxo .fg:before{content:"";position:absolute;left:7%;top:2.5%;width:34%;height:7%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0));pointer-events:none;z-index:3}' +
+      '#cxo iframe{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);border:0;border-radius:27px;background:transparent;color-scheme:normal}' +
+      '#cxo .at{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1}' +
       '#cxo .at i{width:48px;height:48px;border-radius:50%;border:5px solid #e3e3e3;border-top-color:#7a9a00;animation:cxgira 2.4s linear infinite}';
     D.head.appendChild(st);
   }
@@ -218,14 +228,15 @@
       window.addEventListener('resize', function () { if (b.style.left) metti(b.offsetLeft, b.offsetTop); });
       D.body.appendChild(b); cx.bt = b;
     }
-    var hx = /^#[0-9a-fA-F]{6}$/.test(cx.ac) ? cx.ac : ((/^#[0-9a-fA-F]{6}$/.test(C) ? C : '#4e342e')), su = /^#[0-9a-fA-F]{6}$/.test(cx.as) ? cx.as : (cx.ac ? '#ffffff' : (/^#[0-9a-fA-F]{6}$/.test(SU) ? SU : '#ffffff'));
+    var kk = cxColori(), hx = kk.hx;
     cx.bt.style.setProperty('--cxc', parseInt(hx.slice(1, 3), 16) + ',' + parseInt(hx.slice(3, 5), 16) + ',' + parseInt(hx.slice(5, 7), 16));
-    cx.bt.style.setProperty('--cxs', su);
+    cx.bt.style.setProperty('--cxs', kk.su);
     cx.bt.style.display = (cx.aperto || aperta === 'CLAUDIO-X') ? 'none' : 'flex';
   }
   function cxApri() {
     if (!cx.url) return;
     cxStile();
+    if (cx.ov && Date.now() - (cx.chiuso || 0) > 15 * 60000) { cx.ov.remove(); cx.ov = null; cx.fr = null; cx.win = null; } // chiusa da un po': chat nuova, non quella di prima
     if (!cx.ov) {
       var o = D.createElement('div'); o.id = 'cxo';
       var fg = D.createElement('div'); fg.className = 'fg';
@@ -237,11 +248,16 @@
       D.body.appendChild(o); cx.ov = o; cx.fr = f; cx.at = at;
       clearTimeout(cx.T); cx.T = setTimeout(cxPronto, 15000); // riserva: se Claudio non risponde, il cerchio sparisce comunque
     } else { cx.ov.style.display = 'block'; cxDimmi(); }
+    var kc = cxColori(); cx.ov.style.setProperty('--cxc', parseInt(kc.hx.slice(1, 3), 16) + ',' + parseInt(kc.hx.slice(3, 5), 16) + ',' + parseInt(kc.hx.slice(5, 7), 16));
+    try { // il foglio si apre dalla bolla
+      var fgE = cx.ov.firstChild, rb = cx.bt.getBoundingClientRect(), rf = fgE.getBoundingClientRect();
+      fgE.style.transformOrigin = (rb.left + rb.width / 2 - rf.left) + 'px ' + (rb.top + rb.height / 2 - rf.top) + 'px';
+    } catch (x) {}
     cx.aperto = true; cxMostra();
   }
   function cxPronto() { clearTimeout(cx.T); if (cx.at) { cx.at.remove(); cx.at = null; } cxDimmi(); }
   // senza argomento chiude il foglio; con true (cambio app) lo chiude senza ridisegnare la bolla (lo fa il chiamante)
-  function cxChiudi(muto) { if (cx.ov) cx.ov.style.display = 'none'; cx.aperto = false; if (!muto) cxMostra(); }
+  function cxChiudi(muto) { if (cx.ov && cx.aperto) cx.chiuso = Date.now(); if (cx.ov) cx.ov.style.display = 'none'; cx.aperto = false; if (!muto) cxMostra(); }
 
   // Finestra su PC (facoltativa, APPX.finestra = {w, h}): app installata aperta sul computer -> finestra di quella misura, al centro.
   function finestra() {
