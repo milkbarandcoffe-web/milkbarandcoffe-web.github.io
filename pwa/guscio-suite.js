@@ -63,7 +63,7 @@
     if (!D.getElementById('fc')) { colore(c); apri(); return; }
     if (fa) fa.remove();
     fa = D.createElement('iframe'); fa.src = u; fa.allow = 'clipboard-write; camera'; fa.style.zIndex = '2'; D.body.appendChild(fa);
-    colore(c);
+    colore(c); cxChiudi(true); cxDimmi(); cxMostra();
   }
   // Ritorno alla suite: si toglie la cornice dell'app; la suite e gia li e si aggiorna da sola ({appx:'tornato'}).
   function aCasa() {
@@ -71,6 +71,7 @@
     aperta = null; url = casa;
     if (!D.getElementById('fc')) { apri(); return; }
     if (casaWin) { try { casaWin.w.postMessage({appx: 'tornato'}, casaWin.o); } catch (x) {} }
+    cxDimmi(); cxMostra();
   }
   window.APPX_apri = function () { set('salta', '1'); apri(); };
   function fatto() {
@@ -103,6 +104,9 @@
   window.addEventListener('message', function (e) {
     var d = e.data || {}, t;
     if (!/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(String(e.origin || ''))) return;
+    // Bolla di Claudio (CLAUDIO-X 0.3, passo 2): la suite manda il link di Claudio, Claudio manda "pronto" quando la pagina e caricata.
+    if (d.appx === 'claudio') { cxLink(String(d.url || ''), d.colore); return; }
+    if (d.appx === 'claudio-pronto') { cx.win = {w: e.source, o: e.origin}; cxPronto(); return; }
     if (d.appx === 'apri') {
       var u = String(d.url || ''), c = /^#[0-9a-fA-F]{6}$/.test(String(d.colore || '')) ? d.colore : C;
       if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?[\w=&%.-]*$/.test(u)) return;
@@ -111,7 +115,7 @@
       cambia(u, c, String(d.nome || 'app'));
       return;
     }
-    if (d.appx === 'casa') { if (aperta) aCasa(); return; }
+    if (d.appx === 'casa') { if (cx.aperto) { cxChiudi(); return; } if (aperta) aCasa(); return; }
     // Tasto ricarica delle app (27/11): ricaricare dall'interno della cornice di Google lascia la pagina bianca, quindi ricarica il guscio.
     if (d.appx === 'ricarica') { try { e.source.postMessage({appx: 'ricarico'}, e.origin); } catch (x) {} if (fa) fa.src = url; else { var fc = D.getElementById('fc'); if (fc) fc.src = casa; } return; }
     // Chiave nuova scritta dentro un'app aperta dalla suite: si riapre quell'app con la chiave nuova (la chiave della suite non cambia).
@@ -147,6 +151,84 @@
     r.onend = function () { if (ric === r) ric = null; manda({ fine: true }); };
     try { r.start(); manda({ via: true }); } catch (x) { ric = null; manda({ err: 'avvio', fine: true }); }
   });
+
+  // ---------- Bolla di Claudio (30/11 passo 1 = CLAUDIO-X 0.3; 01/12 passo 2 = questa) ----------
+  // Un solo Claudio per tutta la suite: bolla trascinabile sopra qualunque app (e sopra la home della suite). Al tocco si apre CLAUDIO-X
+  // in un foglio sopra l'app (cornice tenuta viva: stessa chat, stessa pagina). A ogni cambio app il guscio dice a Claudio {appx:'inapp', nome}.
+  // Il link di Claudio (col PIN) lo manda la pagina di MAGICSUITE-X dalla scheda APP: nessun link scritto qui. Solo nel guscio della suite.
+  var cx = {url: '', col: '#a8d400', win: null, ov: null, fr: null, bt: null, aperto: false, T: null};
+  function cxNome() { return aperta || 'MAGICSUITE-X'; }
+  function cxDimmi() { if (cx.win) { try { cx.win.w.postMessage({appx: 'inapp', nome: cxNome()}, cx.win.o); } catch (x) {} } }
+  function cxLink(u, c) {
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?[\w=&%.-]*$/.test(u)) return;
+    if (u.indexOf('bolla=1') < 0) u += '&bolla=1';
+    cx.col = /^#[0-9a-fA-F]{6}$/.test(String(c || '')) ? c : cx.col;
+    if (u !== cx.url) { cx.url = u; if (cx.ov) { cx.ov.remove(); cx.ov = null; cx.fr = null; cx.win = null; cx.aperto = false; } }
+    cxMostra();
+  }
+  function cxStile() {
+    if (D.getElementById('cxs')) return;
+    var st = D.createElement('style'); st.id = 'cxs';
+    st.textContent = '@keyframes cxgira{to{transform:rotate(360deg)}}' +
+      '#cxb{position:fixed;z-index:20;width:56px;height:56px;border-radius:50%;border:0;padding:0;display:none;align-items:center;justify-content:center;box-shadow:0 3px 12px rgba(0,0,0,.35);touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+      '#cxb svg{width:30px;height:30px;pointer-events:none}' +
+      '#cxo{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45)}' +
+      '#cxo .fg{position:absolute;left:0;right:0;bottom:0;top:7vh;background:#fff;border-radius:18px 18px 0 0;overflow:hidden}' +
+      '#cxo iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}' +
+      '#cxo .at{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;z-index:1}' +
+      '#cxo .at i{width:48px;height:48px;border-radius:50%;border:5px solid #e3e3e3;border-top-color:#7a9a00;animation:cxgira 2.4s linear infinite}';
+    D.head.appendChild(st);
+  }
+  function cxMostra() {
+    if (!cx.url || !D.getElementById('fc')) { if (cx.bt) cx.bt.style.display = 'none'; return; }
+    cxStile();
+    if (!cx.bt) {
+      var b = D.createElement('button'); b.id = 'cxb'; b.setAttribute('aria-label', 'Claudio');
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#2b3a00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><circle cx="9" cy="12" r=".6" fill="#2b3a00"/><circle cx="13" cy="12" r=".6" fill="#2b3a00"/><circle cx="17" cy="12" r=".6" fill="#2b3a00"/></svg>';
+      var pos = null; try { pos = JSON.parse(get('cxpos') || 'null'); } catch (x) {}
+      b.style.right = '14px'; b.style.bottom = 'calc(env(safe-area-inset-bottom,0px) + 96px)';
+      var metti = function (l, t) {
+        l = Math.max(0, Math.min(innerWidth - 56, l)); t = Math.max(0, Math.min(innerHeight - 56, t));
+        b.style.left = l + 'px'; b.style.top = t + 'px'; b.style.right = 'auto'; b.style.bottom = 'auto'; return [l, t];
+      };
+      if (pos && pos.length === 2) metti(pos[0], pos[1]);
+      var dr = null;
+      b.addEventListener('pointerdown', function (ev) { dr = {x: ev.clientX, y: ev.clientY, l: b.offsetLeft, t: b.offsetTop, m: false}; try { b.setPointerCapture(ev.pointerId); } catch (x) {} });
+      b.addEventListener('pointermove', function (ev) {
+        if (!dr) return; var dx = ev.clientX - dr.x, dy = ev.clientY - dr.y;
+        if (!dr.m && Math.abs(dx) + Math.abs(dy) < 10) return; dr.m = true; metti(dr.l + dx, dr.t + dy);
+      });
+      b.addEventListener('pointerup', function () {
+        if (!dr) return; var m = dr.m; dr = null;
+        if (m) set('cxpos', JSON.stringify([b.offsetLeft, b.offsetTop])); else cxApri();
+      });
+      b.addEventListener('pointercancel', function () { dr = null; });
+      window.addEventListener('resize', function () { if (b.style.left) metti(b.offsetLeft, b.offsetTop); });
+      D.body.appendChild(b); cx.bt = b;
+    }
+    cx.bt.style.background = cx.col;
+    cx.bt.style.display = (cx.aperto || aperta === 'CLAUDIO-X') ? 'none' : 'flex';
+  }
+  function cxApri() {
+    if (!cx.url) return;
+    cxStile();
+    if (!cx.ov) {
+      var o = D.createElement('div'); o.id = 'cxo';
+      var fg = D.createElement('div'); fg.className = 'fg';
+      var at = D.createElement('div'); at.className = 'at'; at.innerHTML = '<i></i>';
+      var f = D.createElement('iframe'); f.allow = 'clipboard-write; camera; microphone';
+      f.src = cx.url + '&app=' + encodeURIComponent(cxNome());
+      fg.appendChild(f); fg.appendChild(at); o.appendChild(fg);
+      o.addEventListener('click', function (ev) { if (ev.target === o) cxChiudi(); });
+      D.body.appendChild(o); cx.ov = o; cx.fr = f; cx.at = at;
+      clearTimeout(cx.T); cx.T = setTimeout(cxPronto, 15000); // riserva: se Claudio non risponde, il cerchio sparisce comunque
+    } else { cx.ov.style.display = 'block'; cxDimmi(); }
+    cx.aperto = true; cxMostra();
+  }
+  function cxPronto() { clearTimeout(cx.T); if (cx.at) { cx.at.remove(); cx.at = null; } cxDimmi(); }
+  // senza argomento chiude il foglio; con true (cambio app) lo chiude senza ridisegnare la bolla (lo fa il chiamante)
+  function cxChiudi(muto) { if (cx.ov) cx.ov.style.display = 'none'; cx.aperto = false; if (!muto) cxMostra(); }
+
   // Finestra su PC (facoltativa, APPX.finestra = {w, h}): app installata aperta sul computer -> finestra di quella misura, al centro.
   function finestra() {
     var F = A.finestra, s = window.screen;
