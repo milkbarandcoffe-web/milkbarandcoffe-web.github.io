@@ -192,12 +192,12 @@
       '@media (prefers-reduced-motion:reduce){#cxb .bb{animation:none}}' +
       '#cxo{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.28)}' +
       // foglio a bolla: piu piccolo, bordo chiaro, riflesso e alone del colore dell'app; sfoca quello che c'e sotto
-      '#cxo .fg{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));top:13vh;border-radius:30px;overflow:hidden;' +
+      '#cxo .fg{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));top:6vh;border-radius:30px;overflow:hidden;' +
         'background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(var(--cxc),.28));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);' +
         'box-shadow:0 0 0 2px rgba(255,255,255,.7),inset 0 0 36px rgba(var(--cxc),.30),0 10px 38px rgba(var(--cxc),.40);animation:cxpop .28s ease-out}' +
       '@keyframes cxpop{from{transform:scale(.55);opacity:0}to{transform:scale(1);opacity:1}}' +
-      '#cxo .fg:before{content:"";position:absolute;left:7%;top:2.5%;width:34%;height:7%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0));pointer-events:none;z-index:3}' +
-      '#cxo iframe{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);border:0;border-radius:27px;background:transparent;color-scheme:normal}' +
+      '#cxo .fg:before{content:"";position:absolute;left:7%;top:2.5%;width:34%;height:7%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0));pointer-events:none;z-index:0}' +
+      '#cxo iframe{z-index:1;position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);border:0;border-radius:27px;background:transparent;color-scheme:normal}' +
       '#cxo .at{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1}' +
       '#cxo .at i{width:48px;height:48px;border-radius:50%;border:5px solid #e3e3e3;border-top-color:#7a9a00;animation:cxgira 2.4s linear infinite}';
     D.head.appendChild(st);
