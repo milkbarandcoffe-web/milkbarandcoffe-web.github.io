@@ -107,6 +107,12 @@
     // Bolla di Claudio (CLAUDIO-X 0.3, passo 2): la suite manda il link di Claudio, Claudio manda "pronto" quando la pagina e caricata.
     if (d.appx === 'claudio') { cxLink(String(d.url || '')); return; }
     if (d.appx === 'claudio-pronto') { cx.win = {w: e.source, o: e.origin}; cxPronto(); return; }
+    // 02/12/2026: un'app chiede di aprire Claudio con una domanda pronta (es. PIENISSIMO-X, STUDIAMOLA INSIEME). Solo nella suite (c'e il link di Claudio).
+    if (d.appx === 'claudio-chiedi') {
+      if (!cx.url || typeof d.testo !== 'string') return;
+      try { e.source.postMessage({appx: 'claudio-ok'}, e.origin); } catch (x) {}
+      cx.coda = d.testo.slice(0, 2000); cxApri(); cxManda(); return;
+    }
     if (d.appx === 'apri') {
       var u = String(d.url || ''), c = /^#[0-9a-fA-F]{6}$/.test(String(d.colore || '')) ? d.colore : C;
       if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?[\w=&%.-]*$/.test(u)) return;
@@ -261,7 +267,9 @@
     } catch (x) {}
     cx.aperto = true; cx.usato = true; cxMostra();
   }
-  function cxPronto() { clearTimeout(cx.T); if (cx.at) { cx.at.remove(); cx.at = null; } cxDimmi(); }
+  function cxPronto() { clearTimeout(cx.T); if (cx.at) { cx.at.remove(); cx.at = null; } cxDimmi(); cxManda(); }
+  // Domanda in attesa per Claudio: parte quando la sua pagina e pronta (chat nuova con la domanda gia scritta).
+  function cxManda() { if (!cx.coda || !cx.win) return; var t = cx.coda; cx.coda = ''; try { cx.win.w.postMessage({appx: 'chiedi', testo: t}, cx.win.o); } catch (x) {} }
   // senza argomento chiude il foglio; con true (cambio app) lo chiude senza ridisegnare la bolla (lo fa il chiamante)
   function cxChiudi(muto) { if (cx.ov && cx.aperto) cx.chiuso = Date.now(); if (cx.ov) cx.ov.style.display = 'none'; cx.aperto = false; if (!muto) cxMostra(); }
 
