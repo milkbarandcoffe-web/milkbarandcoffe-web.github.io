@@ -1,8 +1,3 @@
-// Service worker minimo: serve per poter installare ORDINI-X come app. La pagina vera è su script.google.com.
-var C = 'ox-v1';
-self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(['./', 'manifest.json', 'icona-192.png', 'icona-512.png']); })); self.skipWaiting(); });
-self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
-self.addEventListener('fetch', function (e) {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).catch(function () { return caches.match(e.request, {ignoreSearch: true}); }));
-});
+// 02/12/2026: guscio tolto (l'app si apre da MAGICSUITE-X). Questo service worker si cancella da solo.
+self.addEventListener('install', function () { self.skipWaiting(); });
+self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.map(function (n) { return caches.delete(n); })); }).then(function () { return self.registration.unregister(); })); });
