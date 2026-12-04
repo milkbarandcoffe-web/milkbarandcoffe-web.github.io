@@ -57,7 +57,7 @@ input{font:inherit;width:100%;padding:12px;border:1px solid var(--ln);border-rad
 <div id="cam" hidden><video id="vid" playsinline muted></video><div class="mira"></div><p>Inquadra il QR del voucher</p><button id="camx">CHIUDI</button></div>
 <div id="toast" hidden></div>
 <script>
-// EVX 1.0 (04/12/2026, richiesta utente): mini app per ANNULLARE i voucher di EVENTI-X (solo il personale, con il PIN della suite).
+// EVX 1.1 (04/12/2026, richiesta utente): mini app per ANNULLARE i voucher di EVENTI-X (solo il personale, con il PIN della suite).
 // Il QR del voucher apre questa pagina con ?b=CODICE. Senza PIN = pagina per il cliente (nessun dato chiesto al server).
 // Con il PIN: stato del voucher e tasto ANNULLA (una volta sola: un voucher gia usato esce in rosso con data e ora).
 // Il PIN: quello salvato qui (appx_evx_pin) oppure quello della suite su questo telefono (appx_msx_tok, guscio /msx/).
@@ -115,14 +115,24 @@ $('cerca').onclick=function(){cerca($('cod').value)};
 $('cod').onkeydown=function(e){if(e.key==='Enter')cerca(this.value)};
 // Fotocamera: Chrome su Android ha il lettore QR dentro (BarcodeDetector). Altrimenti si usa la fotocamera del telefono, che apre questa pagina.
 var ST=null,TM=null;
+// 1.1 (04/12/2026, prova dell'utente su iPad): Safari non ha il lettore dentro (BarcodeDetector): si usa jsQR (evx/jsQR.js, Apache-2.0) sui fotogrammi della fotocamera.
+function trovato(c){chiudiCam();if(navigator.vibrate)navigator.vibrate(60);$('cod').value=c;cerca(c)}
+function carJsQR(cb){if(window.jsQR){cb();return}var x=document.createElement('script');x.src='jsQR.js';x.onload=cb;x.onerror=function(){toast('Lettore non caricato: controlla la rete.',true)};document.head.appendChild(x)}
 $('scan').onclick=function(){
-  if(!('BarcodeDetector' in window)||!navigator.mediaDevices){toast('Qui non c\'è il lettore: apri la fotocamera del telefono e inquadra il QR.',true);return}
-  var det=new BarcodeDetector({formats:['qr_code']});
-  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}).then(function(s){
-    ST=s;var v=$('vid');v.srcObject=s;v.play();$('cam').hidden=false;
-    var giro=function(){det.detect(v).then(function(l){var c='';(l||[]).forEach(function(q){c=c||codDa(q.rawValue)});if(c){chiudiCam();if(navigator.vibrate)navigator.vibrate(60);$('cod').value=c;cerca(c)}else TM=setTimeout(giro,250)}).catch(function(){TM=setTimeout(giro,400)})};
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Fotocamera non disponibile qui: scrivi il codice.',true);return}
+  var bd=('BarcodeDetector' in window)?new BarcodeDetector({formats:['qr_code']}):null;
+  var parti=function(){navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}).then(function(s){
+    ST=s;var v=$('vid');v.setAttribute('playsinline','');v.srcObject=s;v.play();$('cam').hidden=false;
+    var cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+    var giro=function(){
+      if(!ST)return;
+      if(bd){bd.detect(v).then(function(l){var c='';(l||[]).forEach(function(q){c=c||codDa(q.rawValue)});if(c)trovato(c);else TM=setTimeout(giro,250)}).catch(function(){TM=setTimeout(giro,400)});return}
+      if(v.readyState>=2&&v.videoWidth){var w=v.videoWidth,h=v.videoHeight,k=Math.min(1,640/Math.max(w,h));cv.width=Math.round(w*k);cv.height=Math.round(h*k);cx.drawImage(v,0,0,cv.width,cv.height);
+        var r=window.jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'});var c=r?codDa(r.data):'';if(c){trovato(c);return}}
+      TM=setTimeout(giro,200)};
     giro();
-  }).catch(function(){toast('Fotocamera non permessa: consentila per questo sito.',true)});
+  }).catch(function(){toast('Fotocamera non permessa: consentila per questo sito (impostazioni del browser).',true)})};
+  if(bd)parti();else carJsQR(parti);
 };
 function chiudiCam(){clearTimeout(TM);if(ST)ST.getTracks().forEach(function(t){t.stop()});ST=null;$('cam').hidden=true}
 $('camx').onclick=chiudiCam;
