@@ -29,6 +29,8 @@ input{font:inherit;width:100%;padding:12px;border:1px solid var(--ln);border-rad
 #cam p{position:absolute;top:calc(16px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:#fff;margin:0;font-weight:700}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:#222;color:#fff;border-radius:12px;padding:12px 14px;z-index:10}#toast.err{background:var(--r)}
 [hidden]{display:none!important}
+.ck2{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:15px}.ck2 input{width:22px;height:22px;margin:0;flex:none}
+label.nota{display:block;margin-top:10px}
 </style></head><body>
 <header><b>VOUCHER</b><small>Pasticceria Zavan<br><span id="hmod"></span></small></header>
 <main>
@@ -37,7 +39,17 @@ input{font:inherit;width:100%;padding:12px;border:1px solid var(--ln);border-rad
     <div class="box ctr"><img class="logo" src="logo.png" alt="Zavan Marcon VE">
       <h1>Pasticceria Zavan</h1>
       <div class="cd" id="ccod"></div>
-      <p>Questo voucher vale per l'acquisto di un nostro panettone specialty.<br><b>Passa in cassa</b>: lo controlliamo e lo convalidiamo noi.</p>
+      <div id="cmsg"><p>Questo voucher vale per l'acquisto di un nostro panettone specialty.<br><b>Passa in cassa</b>: lo controlliamo e lo convalidiamo noi.</p></div>
+      <div id="cform" hidden style="text-align:left">
+        <p class="ctr"><b>Metti i tuoi dati per attivare il voucher</b></p>
+        <label class="nota">Nome</label><input id="cnome" autocomplete="given-name">
+        <label class="nota">Cognome</label><input id="ccog" autocomplete="family-name">
+        <label class="nota">Telefono</label><input id="ctel" type="tel" autocomplete="tel">
+        <label class="ck2"><input type="checkbox" id="cpro"> Acconsento a essere contattato per promozioni</label>
+        <label class="ck2"><input type="checkbox" id="cfot"> Acconsento a foto e video</label>
+        <p class="nota">Nome, cognome e telefono servono per attivare il voucher; le due caselle sono facoltative.<span id="cfino"></span></p>
+        <button class="p" id="cinv">ATTIVA IL VOUCHER</button>
+      </div>
       <p class="nota">Via Monte Berico 3, 30020 Marcon VE · 041 456 9080 (telefono e WhatsApp Business)</p>
     </div>
     <p class="nota ctr"><a href="#" id="staff" style="color:var(--mut)">Personale della pasticceria</a></p>
@@ -57,7 +69,7 @@ input{font:inherit;width:100%;padding:12px;border:1px solid var(--ln);border-rad
 <div id="cam" hidden><video id="vid" playsinline muted></video><div class="mira"></div><p>Inquadra il QR del voucher</p><button id="camx">CHIUDI</button></div>
 <div id="toast" hidden></div>
 <script>
-// EVX 1.1 (04/12/2026, richiesta utente): mini app per ANNULLARE i voucher di EVENTI-X (solo il personale, con il PIN della suite).
+// EVX 1.2 (04/12/2026, richiesta utente): mini app per ANNULLARE i voucher di EVENTI-X (solo il personale, con il PIN della suite).
 // Il QR del voucher apre questa pagina con ?b=CODICE. Senza PIN = pagina per il cliente (nessun dato chiesto al server).
 // Con il PIN: stato del voucher e tasto ANNULLA (una volta sola: un voucher gia usato esce in rosso con data e ora).
 // Il PIN: quello salvato qui (appx_evx_pin) oppure quello della suite su questo telefono (appx_msx_tok, guscio /msx/).
@@ -81,9 +93,24 @@ function chiama(dati,ok,ko){
 function mostra(){
   var k=pin();$('hmod').textContent=k?'personale':'';
   $('cliente').hidden=!!k;$('staffv').hidden=!k;$('pin').hidden=true;
-  if(!k){$('ccod').textContent=B||'';return}
+  if(!k){$('ccod').textContent=B||'';if(B)cliStato();return}
   if(B)cerca(B);
 }
+// 1.2 (04/12/2026, richiesta utente): il cliente mette i suoi dati inquadrando il QR, se il voucher non e usato e fino a 20 minuti
+// dopo la fine dell'evento (lo decide EVENTI-X: comandi cliente_stato e cliente_dati, senza PIN e senza dati di altri).
+function cli(dati,ok,ko){fetch(URL_EVX,{method:'POST',body:JSON.stringify(dati)}).then(function(r){return r.json()}).then(function(j){if(j.ok)ok(j.voucher);else ko(j.msg)}).catch(function(){ko('Rete non raggiungibile: riprova.')})}
+function cliMsg(h){$('cmsg').innerHTML=h;$('cform').hidden=true}
+function cliStato(){cli({cmd:'cliente_stato',codice:B},function(v){
+  var val=eur(v.valore)+' sull\'acquisto di un nostro panettone specialty'+(v.scadenza?', valido fino al '+esc(dataIt(v.scadenza)):'');
+  if(v.aperto){$('cform').hidden=false;$('cmsg').innerHTML='<p>Voucher da '+val+'.</p>';$('cfino').textContent=v.finoAlle?' Puoi farlo fino alle '+v.finoAlle+'.':'';return}
+  if(v.motivo==='usato')cliMsg('<p><b>Questo voucher è già stato usato.</b></p>');
+  else if(v.motivo==='compilato')cliMsg('<p><b>Dati già inseriti: il voucher è attivo.</b><br>'+val+'. Mostralo in cassa all\'acquisto.</p>');
+},function(){})}
+$('cinv').onclick=function(){var b=this,d={cmd:'cliente_dati',codice:B,nome:$('cnome').value,cognome:$('ccog').value,telefono:$('ctel').value,promo:$('cpro').checked,foto:$('cfot').checked};
+  if(!d.nome.trim()||!d.cognome.trim()||d.telefono.replace(/\D/g,'').length<8){toast('Scrivi nome, cognome e telefono.',true);return}
+  b.disabled=true;b.textContent='Attivo...';
+  cli(d,function(v){cliMsg('<div class="esito e-ok">VOUCHER ATTIVO ✓<small>'+eur(v.valore)+' su un nostro panettone specialty'+(v.scadenza?' fino al '+esc(dataIt(v.scadenza)):'')+'</small></div><p>Grazie! Mostra il voucher in cassa quando acquisti il panettone.</p>')},
+    function(m){b.disabled=false;b.textContent='ATTIVA IL VOUCHER';toast(m,true)})};
 function mostraPin(){$('cliente').hidden=true;$('staffv').hidden=true;$('pin').hidden=false;setTimeout(function(){$('pinv').focus()},50)}
 $('staff').onclick=function(e){e.preventDefault();mostraPin()};
 $('pinok').onclick=function(){var v=$('pinv').value.trim();if(!v)return;ls('appx_evx_pin',v);$('pinv').value='';
