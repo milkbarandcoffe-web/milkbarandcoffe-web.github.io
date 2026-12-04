@@ -14,6 +14,8 @@
   var android = /Android/.test(ua), safari = ios && !/CriOS|FxiOS|EdgiOS/.test(ua);
   var solo = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   var q = new URLSearchParams(location.search), url = A.url, dP = null, casa = '', aperta = null, fa = null, casaWin = null;
+  // 04/12/2026 (MAGICSUITE-X 0.9.8, IMMAGINI): foto arrivata con Condividi (sw.js -> ?immagine=1) o dal Comando rapido dell'iPhone (?arrivo=ID).
+  var IMGQ = q.get('immagine') === '1', ARR = (q.get('arrivo') || '').replace(/[^\w-]/g, '');
   function get(k) { try { return LS.getItem('appx_' + A.id + '_' + k); } catch (e) { return null; } }
   function set(k, v) { try { LS.setItem('appx_' + A.id + '_' + k, v); } catch (e) {} }
   if (A.param) {
@@ -41,7 +43,7 @@
     scrivi(testa() + '<h2>Scrivi il PIN</h2><p>Lo stesso delle app della suite. Su questo dispositivo te lo chiede una volta sola.</p>' +
       '<input id="pk" type="password" autocomplete="off" style="width:100%;box-sizing:border-box;font-size:20px;padding:14px;border:2px solid ' + C + ';border-radius:14px">' +
       '<a class="b p" id="pok">ENTRA</a>');
-    var vaiPin = function () { var k = (D.getElementById('pk').value || '').replace(/[^A-Za-z0-9]/g, ''); if (!k) return; set('tok', k); location.replace(location.pathname + '?' + A.param + '=' + k); };
+    var vaiPin = function () { var k = (D.getElementById('pk').value || '').replace(/[^A-Za-z0-9]/g, ''); if (!k) return; set('tok', k); location.replace(location.pathname + '?' + A.param + '=' + k + (IMGQ ? '&immagine=1' : '') + (ARR ? '&arrivo=' + ARR : '')); };
     D.getElementById('pok').onclick = vaiPin;
     D.getElementById('pk').onkeydown = function (e) { if (e.key === 'Enter') vaiPin(); };
     return;
@@ -106,6 +108,7 @@
     if (!/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(String(e.origin || ''))) return;
     // Bolla di Claudio (CLAUDIO-X 0.3, passo 2): la suite manda il link di Claudio, Claudio manda "pronto" quando la pagina e caricata.
     if (d.appx === 'claudio') { cxLink(String(d.url || '')); return; }
+    if (d.appx === 'immagine?') { imgManda(e.source, e.origin); return; }
     if (d.appx === 'claudio-pronto') { cx.win = {w: e.source, o: e.origin}; cxPronto(); return; }
     // 02/12/2026: un'app chiede di aprire Claudio con una domanda pronta (es. PIENISSIMO-X, STUDIAMOLA INSIEME). Solo nella suite (c'e il link di Claudio).
     if (d.appx === 'claudio-chiedi') {
@@ -280,6 +283,29 @@
     var w = Math.min(F.w, s.availWidth), h = Math.min(F.h, s.availHeight);
     try { window.resizeTo(w, h); window.moveTo((s.availLeft || 0) + Math.round((s.availWidth - w) / 2), (s.availTop || 0) + Math.round((s.availHeight - h) / 2)); } catch (e) {}
   }
+  // IMMAGINI: la suite chiede {appx:'immagine?'} quando si apre; se c'e una foto in attesa gliela si passa (una volta sola).
+  function imgManda(w, o) {
+    var tolto = function () { try { history.replaceState(null, '', location.pathname); } catch (x) {} };
+    if (ARR) { var a = ARR; ARR = ''; tolto(); try { w.postMessage({appx: 'immagine', arrivo: a}, o); } catch (x) {} return; }
+    if (!IMGQ || !window.caches) return;
+    IMGQ = false; tolto();
+    caches.open('msx-condivisa').then(function (c) {
+      return c.match('./condivisa').then(function (r) {
+        if (!r) return;
+        return r.blob().then(function (b) {
+          c.delete('./condivisa');
+          var u = URL.createObjectURL(b), im = new Image();
+          im.onload = function () {
+            var k = Math.min(1, 2400 / Math.max(im.width, im.height)), cv = D.createElement('canvas');
+            cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+            URL.revokeObjectURL(u);
+            try { w.postMessage({appx: 'immagine', foto: cv.toDataURL('image/jpeg', 0.9)}, o); } catch (x) {}
+          };
+          im.src = u;
+        });
+      });
+    }).catch(function () {});
+  }
   finestra();
-  if (solo || q.get('diretto') === '1' || get('salta') === '1') apri(); else guida();
+  if (solo || q.get('diretto') === '1' || get('salta') === '1' || ARR || IMGQ) apri(); else guida();
 })();
