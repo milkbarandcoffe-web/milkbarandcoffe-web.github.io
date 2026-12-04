@@ -44,3 +44,7 @@ La chiave/PIN/codice del dispositivo di ogni app lo tiene SEMPRE il guscio (gith
 - Chiave scaduta o PIN cambiato: la pagina chiede il PIN e rimanda la chiave nuova.
 
 - Dopo ogni modifica al guscio cambia il numero ?v= nel tag script di msx/index.html (e delle altre app): GitHub Pages fa tenere il file al telefono fino a 10 minuti, anche dopo disinstalla/reinstalla (01/12/2026, bolla vecchia ancora visibile).
+
+## evx/ (04/12/2026): lettore QR dei voucher di EVENTI-X
+Non e un guscio: e una pagina a se. Il QR del voucher apre `evx/?b=CODICE`. Senza PIN mostra solo il testo per il cliente (nessuna chiamata al server).
+Con il PIN (salvato qui come `appx_evx_pin`, oppure quello della suite `appx_msx_tok` se MAGICSUITE-X e installata sullo stesso telefono) chiede a EVENTI-X (POST text/plain al /exec, comandi `voucher` e `voucher_usa`) e mostra VALIDO / NON ANCORA ATTIVO / GIA USATO / SCADUTO con il tasto ANNULLA (doppio tocco). Fotocamera con BarcodeDetector (Chrome Android).

@@ -1,0 +1,131 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Voucher Zavan</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1b4d2e"><meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icona-192.png"><link rel="apple-touch-icon" href="icona-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Voucher Zavan">
+<style>
+/* EVX - lettore QR dei voucher di EVENTI-X (MAGIC SUITE X, Pasticceria Zavan). Colori del tema foglia della suite (SUITE 1.8). */
+:root{--c:#1b4d2e;--cd:#123821;--c2:#e6efe8;--ln:#d3e2d7;--bg:#f3f7f4;--ink:#132018;--mut:#5b7363;--r:#b71c1c;--r2:#ffebee;--ok:#1b5e20;--ok2:#e8f5e9}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:linear-gradient(180deg,var(--c),var(--cd));color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:10px}
+header b{font-size:18px;letter-spacing:.5px}header small{opacity:.8;font-size:12px;margin-left:auto;text-align:right}
+main{padding:14px 16px 40px;max-width:520px;margin:0 auto}
+.box{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:16px;margin-bottom:12px}
+.logo{display:block;width:150px;margin:4px auto 10px}
+h1{font-size:22px;margin:0 0 6px;color:var(--c);text-align:center}h2{font-size:15px;margin:0 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:1px}
+.cd{font-family:ui-monospace,Menlo,monospace;font-weight:800;letter-spacing:3px;font-size:26px;text-align:center;margin:6px 0}
+.nota{color:var(--mut);font-size:14px}.ctr{text-align:center}
+button{font:inherit;font-weight:700;border-radius:14px;padding:14px;border:2px solid var(--c);background:#fff;color:var(--c);width:100%;margin-top:10px;cursor:pointer}
+button.p{background:var(--c);color:#fff}button.r{border-color:var(--r);color:var(--r)}button.r.armato,button.rr{background:var(--r);color:#fff;border-color:var(--r)}
+button:disabled{opacity:.5}
+input{font:inherit;width:100%;padding:12px;border:1px solid var(--ln);border-radius:12px;background:#fff;margin-top:6px}
+.cerca{display:flex;gap:8px}.cerca input{flex:1;text-transform:uppercase;letter-spacing:2px;font-weight:700}.cerca button{width:auto;margin-top:6px;padding:12px 16px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--ln)}.kv:first-of-type{border-top:0}.kv span{color:var(--mut)}
+.esito{border-radius:16px;padding:18px;text-align:center;font-weight:800;font-size:20px;margin-bottom:12px}
+.e-ok{background:var(--ok2);color:var(--ok);border:2px solid var(--ok)}.e-no{background:var(--r2);color:var(--r);border:2px solid var(--r)}.e-in{background:var(--c2);color:var(--c);border:2px solid var(--c)}
+.e-no small,.e-ok small,.e-in small{display:block;font-size:14px;font-weight:600;margin-top:4px}
+#cam{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;z-index:9}#cam[hidden]{display:none}
+#cam video{flex:1;width:100%;object-fit:cover}#cam .mira{position:absolute;left:50%;top:45%;width:64vmin;height:64vmin;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:18px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
+#cam button{position:absolute;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));width:auto;background:#fff}
+#cam p{position:absolute;top:calc(16px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:#fff;margin:0;font-weight:700}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:#222;color:#fff;border-radius:12px;padding:12px 14px;z-index:10}#toast.err{background:var(--r)}
+[hidden]{display:none!important}
+</style></head><body>
+<header><b>VOUCHER</b><small>Pasticceria Zavan<br><span id="hmod"></span></small></header>
+<main>
+  <!-- Cliente: nessun dato dal server, solo come si usa il voucher. -->
+  <div id="cliente" hidden>
+    <div class="box ctr"><img class="logo" src="logo.png" alt="Zavan Marcon VE">
+      <h1>Pasticceria Zavan</h1>
+      <div class="cd" id="ccod"></div>
+      <p>Questo voucher vale per l'acquisto di un nostro panettone specialty.<br><b>Passa in cassa</b>: lo controlliamo e lo convalidiamo noi.</p>
+      <p class="nota">Via Monte Berico 3, 30020 Marcon VE · 041 456 9080 (telefono e WhatsApp Business)</p>
+    </div>
+    <p class="nota ctr"><a href="#" id="staff" style="color:var(--mut)">Personale della pasticceria</a></p>
+  </div>
+  <div id="pin" hidden>
+    <div class="box"><h2>Personale</h2><p class="nota">Scrivi il PIN della suite (lo stesso di MAGICSUITE-X). Resta su questo telefono.</p>
+      <input id="pinv" type="password" autocomplete="off"><button class="p" id="pinok">ENTRA</button></div>
+  </div>
+  <div id="staffv" hidden>
+    <div id="esito"></div>
+    <div class="box" id="dett" hidden></div>
+    <button class="p" id="scan">SCANSIONA UN VOUCHER</button>
+    <div class="box" style="margin-top:12px"><h2>Oppure scrivi il codice</h2><div class="cerca"><input id="cod" maxlength="6" autocapitalize="characters" placeholder="ES. 8CJMA5"><button id="cerca">CERCA</button></div></div>
+    <p class="nota ctr"><a href="#" id="esci" style="color:var(--mut)">Togli il PIN da questo telefono</a></p>
+  </div>
+</main>
+<div id="cam" hidden><video id="vid" playsinline muted></video><div class="mira"></div><p>Inquadra il QR del voucher</p><button id="camx">CHIUDI</button></div>
+<div id="toast" hidden></div>
+<script>
+// EVX 1.0 (04/12/2026, richiesta utente): mini app per ANNULLARE i voucher di EVENTI-X (solo il personale, con il PIN della suite).
+// Il QR del voucher apre questa pagina con ?b=CODICE. Senza PIN = pagina per il cliente (nessun dato chiesto al server).
+// Con il PIN: stato del voucher e tasto ANNULLA (una volta sola: un voucher gia usato esce in rosso con data e ora).
+// Il PIN: quello salvato qui (appx_evx_pin) oppure quello della suite su questo telefono (appx_msx_tok, guscio /msx/).
+var URL_EVX='https://script.google.com/macros/s/AKfycbxxlhS1E6_MJY1v4n-TRMkHhpVhk6pFvfDRwIkhzO58bolUazSxyP0AFdzDFyR8XNy-/exec';
+var $=function(i){return document.getElementById(i)};
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){return null}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function toast(t,err){var x=$('toast');x.textContent=t;x.className=err?'err':'';x.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){x.hidden=true},3500)}
+function dataIt(d){var m=/^(\d{4})-(\d{2})-(\d{2})(.*)$/.exec(d||'');return m?m[3]+'/'+m[2]+'/'+m[1]+m[4]:(d||'')}
+function eur(x){return Number(x||0).toLocaleString('it-IT',{style:'currency',currency:'EUR'})}
+function codDa(t){t=String(t||'').trim();var m=/[?&]b=([A-Za-z0-9]{6})/.exec(t);if(m)t=m[1];t=t.toUpperCase().replace(/[^A-Z0-9]/g,'');return /^[A-Z2-9]{6}$/.test(t)?t:''}
+function pin(){return ls('appx_evx_pin')||(ls('appx_evx_no')?'':ls('appx_msx_tok'))||''}
+var B=codDa(new URLSearchParams(location.search).get('b')||''),CUR=null;
+function chiama(dati,ok,ko){
+  var k=pin();if(!k){mostra();return}
+  dati.k=k;
+  fetch(URL_EVX,{method:'POST',body:JSON.stringify(dati)}).then(function(r){return r.json()}).then(function(j){
+    if(!j.ok){if(/PIN/.test(j.msg||'')){ls('appx_evx_pin','');toast('PIN non valido: scrivilo di nuovo.',true);if(ls('appx_msx_tok')===k)ls('appx_evx_no','1');mostraPin();return}if(ko)ko(j.msg);else toast(j.msg,true);return}
+    ok(j)}).catch(function(e){toast('Rete o EVENTI-X non raggiungibile: riprova.',true);if(ko)ko(String(e))});
+}
+function mostra(){
+  var k=pin();$('hmod').textContent=k?'personale':'';
+  $('cliente').hidden=!!k;$('staffv').hidden=!k;$('pin').hidden=true;
+  if(!k){$('ccod').textContent=B||'';return}
+  if(B)cerca(B);
+}
+function mostraPin(){$('cliente').hidden=true;$('staffv').hidden=true;$('pin').hidden=false;setTimeout(function(){$('pinv').focus()},50)}
+$('staff').onclick=function(e){e.preventDefault();mostraPin()};
+$('pinok').onclick=function(){var v=$('pinv').value.trim();if(!v)return;ls('appx_evx_pin',v);$('pinv').value='';
+  var b=this;b.disabled=true;chiama({cmd:'_elenco'},function(){b.disabled=false;toast('PIN salvato su questo telefono.');mostra()},function(m){b.disabled=false;toast(m,true)})};
+$('esci').onclick=function(e){e.preventDefault();ls('appx_evx_pin','');if(ls('appx_msx_tok'))toast('Qui resta il PIN della suite (MAGICSUITE-X installata su questo telefono).');mostra()};
+function cerca(c){
+  c=codDa(c);if(!c){toast('Codice non valido (6 caratteri).',true);return}
+  $('esito').innerHTML='<div class="esito e-in">Cerco '+esc(c)+'...</div>';$('dett').hidden=true;
+  chiama({cmd:'voucher',codice:c},function(j){CUR=j.voucher;vedi(CUR,'')},function(m){$('esito').innerHTML='<div class="esito e-no">'+esc(m)+'</div>'});
+}
+function vedi(v,fatto){
+  var e;
+  if(fatto==='usato')e='<div class="esito e-ok">ANNULLATO ✓<small>Voucher '+esc(v.codice)+' usato adesso</small></div>';
+  else if(v.stato==='USATO')e='<div class="esito e-no">GIÀ USATO<small>il '+esc(dataIt(v.usato))+(v.chi?' ('+esc(v.chi)+')':'')+'</small></div>';
+  else if(v.scaduto)e='<div class="esito e-no">SCADUTO<small>era valido fino al '+esc(dataIt(v.scadenza))+'</small></div>';
+  else if(v.stato==='ATTIVO')e='<div class="esito e-ok">VALIDO<small>'+eur(v.valore)+' su un panettone</small></div>';
+  else e='<div class="esito e-in">NON ANCORA ATTIVO<small>Scheda non ancora letta: si può annullare lo stesso</small></div>';
+  $('esito').innerHTML=e;
+  var h='<div class="cd">'+esc(v.codice)+'</div><div class="kv"><span>Evento</span><b>'+esc(v.evento)+'</b></div><div class="kv"><span>Valore</span><b>'+eur(v.valore)+(v.scadenza?' fino al '+esc(dataIt(v.scadenza)):'')+'</b></div>'+
+    '<div class="kv"><span>Tavolo</span><b>'+esc(v.tavolo||'-')+(v.n?' ('+esc(v.n)+' di '+esc(v.di)+')':'')+'</b></div>'+((v.nome||v.cognome)?'<div class="kv"><span>Cliente</span><b>'+esc((v.nome+' '+v.cognome).trim())+'</b></div>':'');
+  if(v.stato!=='USATO')h+='<button class="r" id="usa">ANNULLA IL VOUCHER</button>';
+  $('dett').innerHTML=h;$('dett').hidden=false;
+  if($('usa'))$('usa').onclick=function(){var b=this;
+    if(!b._arm){b._arm=setTimeout(function(){b._arm=0;b.classList.remove('armato');b.textContent='ANNULLA IL VOUCHER'},4000);b.classList.add('armato');b.textContent='TOCCA ANCORA PER ANNULLARE';return}
+    clearTimeout(b._arm);b.disabled=true;b.textContent='Annullo...';
+    chiama({cmd:'voucher_usa',codice:v.codice,chi:'lettore QR'},function(j){CUR=j.voucher;vedi(CUR,j.voucher.gia?'':'usato');if(navigator.vibrate)navigator.vibrate(j.voucher.gia?[80,60,80]:120)},function(m){b.disabled=false;b.textContent='ANNULLA IL VOUCHER';toast(m,true)})};
+}
+$('cerca').onclick=function(){cerca($('cod').value)};
+$('cod').onkeydown=function(e){if(e.key==='Enter')cerca(this.value)};
+// Fotocamera: Chrome su Android ha il lettore QR dentro (BarcodeDetector). Altrimenti si usa la fotocamera del telefono, che apre questa pagina.
+var ST=null,TM=null;
+$('scan').onclick=function(){
+  if(!('BarcodeDetector' in window)||!navigator.mediaDevices){toast('Qui non c\'è il lettore: apri la fotocamera del telefono e inquadra il QR.',true);return}
+  var det=new BarcodeDetector({formats:['qr_code']});
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}).then(function(s){
+    ST=s;var v=$('vid');v.srcObject=s;v.play();$('cam').hidden=false;
+    var giro=function(){det.detect(v).then(function(l){var c='';(l||[]).forEach(function(q){c=c||codDa(q.rawValue)});if(c){chiudiCam();if(navigator.vibrate)navigator.vibrate(60);$('cod').value=c;cerca(c)}else TM=setTimeout(giro,250)}).catch(function(){TM=setTimeout(giro,400)})};
+    giro();
+  }).catch(function(){toast('Fotocamera non permessa: consentila per questo sito.',true)});
+};
+function chiudiCam(){clearTimeout(TM);if(ST)ST.getTracks().forEach(function(t){t.stop()});ST=null;$('cam').hidden=true}
+$('camx').onclick=chiudiCam;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+mostra();
+</script></body></html>
