@@ -50,7 +50,7 @@
   }
   function scrivi(h) { D.body.innerHTML = '<div id="g">' + h + '</div>'; }
   // fc = cornice di MAGICSUITE-X (resta aperta sotto), fa = cornice dell'app aperta sopra (27/11: al ritorno la suite c'e gia, niente "Carico le app").
-  function apri() { D.body.innerHTML = ''; fa = null; var f = D.createElement('iframe'); f.id = 'fc'; f.src = url; f.allow = 'clipboard-write; camera'; D.body.appendChild(f); }
+  function apri() { D.body.innerHTML = ''; fa = null; apps = []; var f = D.createElement('iframe'); f.id = 'fc'; f.src = url; f.allow = 'clipboard-write; camera'; D.body.appendChild(f); }
   // Colore della barra del telefono e dello sfondo: quello dell'app aperta (Android lo segue; iPhone da provare).
   // 27/11 scelta utente: contenitore tutto bianco, barre del telefono sempre bianche; il colore di ogni app resta nella sua intestazione.
   function colore(c) {
@@ -59,17 +59,36 @@
     if (!m) { m = D.createElement('meta'); m.name = 'theme-color'; D.head.appendChild(m); }
     m.content = c; D.documentElement.style.background = c; D.body.style.background = c;
   }
-  // App aperta in una cornice nuova sopra la suite (che resta caricata sotto). Contenitore tutto bianco: il colore non cambia piu (27/11).
+  // App aperta in una cornice sopra la suite (che resta caricata sotto). Contenitore tutto bianco: il colore non cambia piu (27/11).
+  // 15/12/2026 (richiesta Daniel): ogni app aperta resta caricata (nascosta) finche la suite e aperta: rientrando si ritrova com'era,
+  // senza ricaricare. Al massimo MAXAPP app tenute; oltre si chiude quella usata meno di recente. Link diverso (es. chiave nuova) = si ricarica.
+  var MAXAPP = 4, apps = []; // apps: [{nome, u, f}] dal meno al piu recente
   function cambia(u, c, app) {
     url = u; aperta = app;
     if (!D.getElementById('fc')) { colore(c); apri(); return; }
-    if (fa) fa.remove();
-    fa = D.createElement('iframe'); fa.src = u; fa.allow = 'clipboard-write; camera'; fa.style.zIndex = '2'; D.body.appendChild(fa);
+    if (fa) fa.style.display = 'none';
+    var i, x = null;
+    for (i = 0; i < apps.length; i++) if (apps[i].nome === app) { x = apps.splice(i, 1)[0]; break; }
+    if (x && x.u !== u) { x.f.remove(); x = null; }
+    if (!x) {
+      var f = D.createElement('iframe'); f.src = u; f.allow = 'clipboard-write; camera'; f.style.zIndex = '2'; D.body.appendChild(f);
+      x = {nome: app, u: u, f: f};
+      while (apps.length >= MAXAPP) apps.shift().f.remove();
+    }
+    apps.push(x); fa = x.f; fa.style.display = '';
     colore(c); cxChiudi(true); cxDimmi(); cxMostra();
   }
-  // Ritorno alla suite: si toglie la cornice dell'app; la suite e gia li e si aggiorna da sola ({appx:'tornato'}).
+  // Cornice di app (anche nascosta) che contiene la pagina che ha mandato il messaggio (le pagine Google stanno una o due cornici sotto).
+  function diApp(src) {
+    for (var k = 0, w = src; w && k < 6; k++) {
+      for (var i = 0; i < apps.length; i++) if (apps[i].f.contentWindow === w) return apps[i];
+      try { if (w === w.parent) break; w = w.parent; } catch (x) { break; }
+    }
+    return null;
+  }
+  // Ritorno alla suite: la cornice dell'app si nasconde (resta caricata); la suite e gia li e si aggiorna da sola ({appx:'tornato'}).
   function aCasa() {
-    if (fa) { fa.remove(); fa = null; }
+    if (fa) { fa.style.display = 'none'; fa = null; }
     aperta = null; url = casa; cx.ac = ''; cx.as = '';
     if (!D.getElementById('fc')) { apri(); return; }
     if (casaWin) { try { casaWin.w.postMessage({appx: 'tornato'}, casaWin.o); } catch (x) {} }
@@ -128,11 +147,12 @@
       cambia(u, c, String(d.nome || 'app'));
       return;
     }
-    if (d.appx === 'casa') { if (cx.aperto) { cxChiudi(); return; } if (aperta) aCasa(); return; }
+    if (d.appx === 'casa') { if (cx.aperto) { cxChiudi(); return; } var ac = diApp(e.source); if (ac && ac.f !== fa) return; if (aperta) aCasa(); return; } // X da un'app nascosta: niente
     // Tasto ricarica delle app (27/11): ricaricare dall'interno della cornice di Google lascia la pagina bianca, quindi ricarica il guscio.
-    if (d.appx === 'ricarica') { try { e.source.postMessage({appx: 'ricarico'}, e.origin); } catch (x) {} if (fa) fa.src = url; else { var fc = D.getElementById('fc'); if (fc) fc.src = casa; } return; }
+    if (d.appx === 'ricarica') { try { e.source.postMessage({appx: 'ricarico'}, e.origin); } catch (x) {} var ar = diApp(e.source); if (ar) ar.f.src = ar.u; else if (fa) fa.src = url; else { var fc = D.getElementById('fc'); if (fc) fc.src = casa; } return; }
     // Chiave nuova scritta dentro un'app aperta dalla suite: si riapre quell'app con la chiave nuova (la chiave della suite non cambia).
     if (d.appx === 'chiave' && aperta) {
+      var ak = diApp(e.source); if (ak && ak.f !== fa) return; // chiave da un'app nascosta: vale quando la si riapre
       t = String(d.k || '').replace(/[^A-Za-z0-9]/g, '');
       if (t) {
         var nuovo;

@@ -34,6 +34,7 @@ Nella cornice dell'app il microfono non e permesso (iframe senza `allow=micropho
 ## Ricarica e ritorno in suite (27/11/2026)
 - `{appx:'ricarica'}` (tasto ricarica delle app, da pagine Google): il guscio ricarica la cornice. Ricaricare dall'interno della cornice di Google (`location.reload`) lasciava la pagina bianca.
 - `guscio-suite.js`: MAGICSUITE-X resta caricata nella cornice `fc`; ogni app si apre in una cornice nuova sopra (`fa`). Con `{appx:'casa'}` la cornice dell'app si toglie e la suite riceve `{appx:'tornato'}` (alla pagina che aveva mandato 'apri'): mostra le app di prima con il cerchio che gira e si aggiorna.
+- 15/12/2026 (richiesta Daniel): le app aperte restano caricate (cornici nascoste) finche la suite e aperta; rientrando si ritrovano come erano, senza ricaricare. Massimo 4 (`MAXAPP`): oltre si chiude la meno usata. Link diverso (chiave nuova) = cornice nuova. X o chiave da un'app nascosta: ignorate; ricarica: ricarica la cornice che l'ha chiesta.
 
 ## REGOLA per tutte le app, presenti e future (01/12/2026)
 La chiave/PIN/codice del dispositivo di ogni app lo tiene SEMPRE il guscio (github.io), mai solo la pagina di Google: su iPhone/iPad la memoria delle pagine Google incorporate non resta e l'app chiederebbe il PIN a ogni apertura (successo a IPRATICO-X fino alla 1.22).
