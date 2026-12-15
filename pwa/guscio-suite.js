@@ -16,6 +16,12 @@
   var q = new URLSearchParams(location.search), url = A.url, dP = null, casa = '', aperta = null, fa = null, casaWin = null;
   // 04/12/2026 (MAGICSUITE-X 0.9.8, IMMAGINI): foto arrivata con Condividi (sw.js -> ?immagine=1) o dal Comando rapido dell'iPhone (?arrivo=ID).
   var IMGQ = q.get('immagine') === '1', ARR = (q.get('arrivo') || '').replace(/[^\w-]/g, '');
+  // 16/12/2026 (Daniel, suite piu veloce): scorciatoia dell'icona (manifest shortcuts, ?apri=NOME) = la suite apre subito quell'app.
+  var AVVIA = /^[A-Za-z0-9-]{2,40}$/.test(q.get('apri') || '') ? q.get('apri').toUpperCase() : '';
+  // collegamento anticipato ai server di Google (le app sono pagine Apps Script)
+  ['https://script.google.com', 'https://script.googleusercontent.com', 'https://ssl.gstatic.com'].forEach(function (h) {
+    var l = D.createElement('link'); l.rel = 'preconnect'; l.href = h; l.crossOrigin = ''; D.head.appendChild(l);
+  });
   function get(k) { try { return LS.getItem('appx_' + A.id + '_' + k); } catch (e) { return null; } }
   function set(k, v) { try { LS.setItem('appx_' + A.id + '_' + k, v); } catch (e) {} }
   if (A.param) {
@@ -50,7 +56,7 @@
   }
   function scrivi(h) { D.body.innerHTML = '<div id="g">' + h + '</div>'; }
   // fc = cornice di MAGICSUITE-X (resta aperta sotto), fa = cornice dell'app aperta sopra (27/11: al ritorno la suite c'e gia, niente "Carico le app").
-  function apri() { D.body.innerHTML = ''; fa = null; apps = []; var f = D.createElement('iframe'); f.id = 'fc'; f.src = url; f.allow = 'clipboard-write; camera'; D.body.appendChild(f); }
+  function apri() { D.body.innerHTML = ''; fa = null; apps = []; setTimeout(rete, 0); var f = D.createElement('iframe'); f.id = 'fc'; f.src = url; f.allow = 'clipboard-write; camera'; D.body.appendChild(f); }
   // Colore della barra del telefono e dello sfondo: quello dell'app aperta (Android lo segue; iPhone da provare).
   // 27/11 scelta utente: contenitore tutto bianco, barre del telefono sempre bianche; il colore di ogni app resta nella sua intestazione.
   function colore(c) {
@@ -66,16 +72,18 @@
   function cambia(u, c, app) {
     url = u; aperta = app;
     if (!D.getElementById('fc')) { colore(c); apri(); return; }
-    if (fa) fa.style.display = 'none';
+    if (fa) { fa.style.display = 'none'; apps.forEach(function (y) { if (y.f === fa) { y.via = Date.now(); if (y.ov) y.ov.style.display = 'none'; } }); }
     var i, x = null;
     for (i = 0; i < apps.length; i++) if (apps[i].nome === app) { x = apps.splice(i, 1)[0]; break; }
-    if (x && x.u !== u) { x.f.remove(); x = null; }
+    if (x && x.u !== u) { pronta(x); x.f.remove(); x = null; }
+    if (x && !x.ok) attesa(x, c); // precaricata ma non ancora pronta
+    if (x && x.via && Date.now() - x.via > 30 * 60000) { attesa(x, c); rifai(x.f, u); } // nascosta da piu di 30 min: dati vecchi, si ricarica
     if (!x) {
-      var f = D.createElement('iframe'); f.src = u; f.allow = 'clipboard-write; camera'; f.style.zIndex = '2'; D.body.appendChild(f);
-      x = {nome: app, u: u, f: f};
-      while (apps.length >= MAXAPP) apps.shift().f.remove();
-    }
-    apps.push(x); fa = x.f; fa.style.display = '';
+      x = nuova(app, u, c, false);
+      while (apps.length > MAXAPP) { var y0 = apps.shift(); pronta(y0); y0.f.remove(); }
+    } else apps.push(x);
+    fa = x.f; fa.style.display = ''; x.via = 0; if (x.ov) x.ov.style.display = '';
+    set('ultima', JSON.stringify({nome: app, u: u, c: c}));
     colore(c); cxChiudi(true); cxDimmi(); cxMostra(); stPush('app');
   }
   // 15/12/2026 (Daniel): tasto indietro del telefono. App aperta o Claudio aperto = un passo nella cronologia del guscio:
@@ -89,7 +97,36 @@
     try { if (cx.aperto) cxChiudi(); else if (aperta) aCasa(); } finally { DAPOP = false; }
   });
   // Ricarica senza aggiungere un passo alla cronologia (con src= il tasto indietro tornerebbe prima alla pagina ricaricata).
+  // 16/12: qualche secondo dopo la home, l'ultima app usata si carica nascosta: quando la tocchi e gia pronta.
+  var PRE = false;
+  function precarica() {
+    if (PRE) return; PRE = true;
+    var l = null; try { l = JSON.parse(get('ultima') || 'null'); } catch (x) {}
+    if (!l || !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?[\w=&%.-]*$/.test(String(l.u))) return;
+    setTimeout(function () { if (!aperta && !apps.some(function (x) { return x.nome === l.nome; })) nuova(String(l.nome), l.u, l.c, true); }, 4000);
+  }
   function rifai(f, u) { try { f.contentWindow.location.replace(u); } catch (x) { f.src = u; } }
+  // Cornice nuova per un'app (nascosta = precaricata). Con 'attesa': colore e nome dell'app finche la pagina di Google non e carica.
+  function nuova(app, u, c, nascosta) {
+    var f = D.createElement('iframe'); f.src = u; f.allow = 'clipboard-write; camera'; f.style.zIndex = '2';
+    if (nascosta) f.style.display = 'none';
+    D.body.appendChild(f);
+    var x = {nome: app, u: u, f: f, via: nascosta ? Date.now() : 0};
+    apps.push(x);
+    if (!nascosta) attesa(x, c);
+    f.addEventListener('load', function () { x.ok = true; pronta(x); });
+    return x;
+  }
+  function attesa(x, c) {
+    if (x.ov) return;
+    var s2 = D.getElementById('ats');
+    if (!s2) { s2 = D.createElement('style'); s2.id = 'ats'; s2.textContent = '.att{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;font:700 24px system-ui,-apple-system,sans-serif;letter-spacing:.5px}' +
+      '.att i{width:46px;height:46px;border-radius:50%;border:5px solid currentColor;border-right-color:transparent;animation:atg .8s linear infinite}@keyframes atg{to{transform:rotate(360deg)}}'; D.head.appendChild(s2); }
+    var o = D.createElement('div'); o.className = 'att'; o.style.background = /^#[0-9a-fA-F]{6}$/.test(String(c)) && String(c).toLowerCase() !== '#ffffff' ? c : C; o.style.color = cx.as || '#fff';
+    o.innerHTML = '<span></span><i></i>'; o.firstChild.textContent = x.nome; D.body.appendChild(o); x.ov = o;
+    clearTimeout(x.T); x.T = setTimeout(function () { pronta(x); }, 20000); // riserva
+  }
+  function pronta(x) { clearTimeout(x.T); if (x.ov) { x.ov.remove(); x.ov = null; } }
   // Cornice di app (anche nascosta) che contiene la pagina che ha mandato il messaggio (le pagine Google stanno una o due cornici sotto).
   function diApp(src) {
     for (var k = 0, w = src; w && k < 6; k++) {
@@ -100,7 +137,7 @@
   }
   // Ritorno alla suite: la cornice dell'app si nasconde (resta caricata); la suite e gia li e si aggiorna da sola ({appx:'tornato'}).
   function aCasa() {
-    if (fa) { fa.style.display = 'none'; fa = null; }
+    if (fa) { fa.style.display = 'none'; apps.forEach(function (x) { if (x.f === fa) { x.via = Date.now(); if (x.ov) x.ov.style.display = 'none'; } }); fa = null; }
     if (aperta) stPop('app');
     aperta = null; url = casa; cx.ac = ''; cx.as = '';
     if (!D.getElementById('fc')) { apri(); return; }
@@ -140,7 +177,12 @@
     if (!/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(String(e.origin || ''))) return;
     // Bolla di Claudio (CLAUDIO-X 0.3, passo 2): la suite manda il link di Claudio, Claudio manda "pronto" quando la pagina e caricata.
     if (d.appx === 'claudio') { cxLink(String(d.url || '')); return; }
-    if (d.appx === 'immagine?') { imgManda(e.source, e.origin); return; }
+    if (d.appx === 'immagine?') {
+      imgManda(e.source, e.origin);
+      if (AVVIA) { var av = AVVIA; AVVIA = ''; try { e.source.postMessage({appx: 'avvia', nome: av}, e.origin); } catch (x) {} }
+      else precarica();
+      return;
+    }
     if (d.appx === 'claudio-pronto') { cx.win = {w: e.source, o: e.origin}; cxPronto(); return; }
     // 02/12/2026: un'app chiede di aprire Claudio con una domanda pronta (es. PIENISSIMO-X, STUDIAMOLA INSIEME). Solo nella suite (c'e il link di Claudio).
     if (d.appx === 'claudio-chiedi') {
@@ -339,6 +381,16 @@
       });
     }).catch(function () {});
   }
+  // 16/12: avviso senza rete sopra tutte le app.
+  function rete() {
+    var b = D.getElementById('nonet');
+    if (navigator.onLine) { if (b) b.remove(); return; }
+    if (b) return;
+    b = D.createElement('div'); b.id = 'nonet'; b.textContent = 'Senza internet: le app non possono salvare né caricare';
+    b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:50;background:#c62828;color:#fff;font:700 14px system-ui,sans-serif;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 6px';
+    D.body.appendChild(b);
+  }
+  window.addEventListener('online', rete); window.addEventListener('offline', rete);
   finestra();
   if (solo || q.get('diretto') === '1' || get('salta') === '1' || ARR || IMGQ) apri(); else guida();
 })();
