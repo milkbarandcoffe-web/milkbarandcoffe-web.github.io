@@ -76,8 +76,20 @@
       while (apps.length >= MAXAPP) apps.shift().f.remove();
     }
     apps.push(x); fa = x.f; fa.style.display = '';
-    colore(c); cxChiudi(true); cxDimmi(); cxMostra();
+    colore(c); cxChiudi(true); cxDimmi(); cxMostra(); stPush('app');
   }
+  // 15/12/2026 (Daniel): tasto indietro del telefono. App aperta o Claudio aperto = un passo nella cronologia del guscio:
+  // indietro chiude Claudio, poi riporta alla home della suite. Chiusi in altro modo (X, tocco fuori) il passo si toglie da solo.
+  var SALTA = false, DAPOP = false;
+  function stPush(t) { try { if (!(history.state && history.state.appx === t)) history.pushState({appx: t}, ''); } catch (x) {} }
+  function stPop(t) { if (DAPOP) return; try { if (history.state && history.state.appx === t) { SALTA = true; history.back(); } } catch (x) {} }
+  window.addEventListener('popstate', function () {
+    if (SALTA) { SALTA = false; return; }
+    DAPOP = true;
+    try { if (cx.aperto) cxChiudi(); else if (aperta) aCasa(); } finally { DAPOP = false; }
+  });
+  // Ricarica senza aggiungere un passo alla cronologia (con src= il tasto indietro tornerebbe prima alla pagina ricaricata).
+  function rifai(f, u) { try { f.contentWindow.location.replace(u); } catch (x) { f.src = u; } }
   // Cornice di app (anche nascosta) che contiene la pagina che ha mandato il messaggio (le pagine Google stanno una o due cornici sotto).
   function diApp(src) {
     for (var k = 0, w = src; w && k < 6; k++) {
@@ -89,6 +101,7 @@
   // Ritorno alla suite: la cornice dell'app si nasconde (resta caricata); la suite e gia li e si aggiorna da sola ({appx:'tornato'}).
   function aCasa() {
     if (fa) { fa.style.display = 'none'; fa = null; }
+    if (aperta) stPop('app');
     aperta = null; url = casa; cx.ac = ''; cx.as = '';
     if (!D.getElementById('fc')) { apri(); return; }
     if (casaWin) { try { casaWin.w.postMessage({appx: 'tornato'}, casaWin.o); } catch (x) {} }
@@ -149,7 +162,7 @@
     }
     if (d.appx === 'casa') { if (cx.aperto) { cxChiudi(); return; } var ac = diApp(e.source); if (ac && ac.f !== fa) return; if (aperta) aCasa(); return; } // X da un'app nascosta: niente
     // Tasto ricarica delle app (27/11): ricaricare dall'interno della cornice di Google lascia la pagina bianca, quindi ricarica il guscio.
-    if (d.appx === 'ricarica') { try { e.source.postMessage({appx: 'ricarico'}, e.origin); } catch (x) {} var ar = diApp(e.source); if (ar) ar.f.src = ar.u; else if (fa) fa.src = url; else { var fc = D.getElementById('fc'); if (fc) fc.src = casa; } return; }
+    if (d.appx === 'ricarica') { try { e.source.postMessage({appx: 'ricarico'}, e.origin); } catch (x) {} var ar = diApp(e.source); if (ar) rifai(ar.f, ar.u); else if (fa) rifai(fa, url); else { var fc = D.getElementById('fc'); if (fc) rifai(fc, casa); } return; }
     // Chiave nuova scritta dentro un'app aperta dalla suite: si riapre quell'app con la chiave nuova (la chiave della suite non cambia).
     if (d.appx === 'chiave' && aperta) {
       var ak = diApp(e.source); if (ak && ak.f !== fa) return; // chiave da un'app nascosta: vale quando la si riapre
@@ -288,13 +301,13 @@
       var fgE = cx.ov.firstChild, rb = cx.bt.getBoundingClientRect(), rf = fgE.getBoundingClientRect();
       fgE.style.transformOrigin = (rb.left + rb.width / 2 - rf.left) + 'px ' + (rb.top + rb.height / 2 - rf.top) + 'px';
     } catch (x) {}
-    cx.aperto = true; cx.usato = true; cxMostra();
+    cx.aperto = true; cx.usato = true; cxMostra(); stPush('cx');
   }
   function cxPronto() { clearTimeout(cx.T); if (cx.at) { cx.at.remove(); cx.at = null; } cxDimmi(); cxManda(); }
   // Domanda in attesa per Claudio: parte quando la sua pagina e pronta (chat nuova con la domanda gia scritta).
   function cxManda() { if (!cx.coda || !cx.win) return; var t = cx.coda; cx.coda = ''; try { cx.win.w.postMessage({appx: 'chiedi', testo: t}, cx.win.o); } catch (x) {} }
   // senza argomento chiude il foglio; con true (cambio app) lo chiude senza ridisegnare la bolla (lo fa il chiamante)
-  function cxChiudi(muto) { if (cx.ov && cx.aperto) cx.chiuso = Date.now(); if (cx.ov) cx.ov.style.display = 'none'; cx.aperto = false; if (!muto) cxMostra(); }
+  function cxChiudi(muto) { if (cx.aperto) stPop('cx'); if (cx.ov && cx.aperto) cx.chiuso = Date.now(); if (cx.ov) cx.ov.style.display = 'none'; cx.aperto = false; if (!muto) cxMostra(); }
 
   // Finestra su PC (facoltativa, APPX.finestra = {w, h}): app installata aperta sul computer -> finestra di quella misura, al centro.
   function finestra() {
