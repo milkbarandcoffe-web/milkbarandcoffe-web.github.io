@@ -82,7 +82,9 @@
       x = nuova(app, u, c, false);
       while (apps.length > MAXAPP) { var y0 = apps.shift(); pronta(y0); y0.f.remove(); }
     } else apps.push(x);
+    var rientro = !!(x.via && x.ok && !x.ov);
     fa = x.f; fa.style.display = ''; x.via = 0; if (x.ov) x.ov.style.display = '';
+    if (rientro && x.win) { try { x.win.w.postMessage({appx: 'rientro'}, x.win.o); } catch (y) {} }
     set('ultima', JSON.stringify({nome: app, u: u, c: c}));
     colore(c); cxChiudi(true); cxDimmi(); cxMostra(); stPush('app');
   }
@@ -202,6 +204,8 @@
       cambia(u, c, String(d.nome || 'app'));
       return;
     }
+    // 16/12 (SUITE 1.9): l'app si presenta ({appx:'ciao'}); al rientro dalla suite le si dice {appx:'rientro'} e si aggiorna in silenzio.
+    if (d.appx === 'ciao') { var ah = diApp(e.source); if (ah) ah.win = {w: e.source, o: e.origin}; return; }
     if (d.appx === 'casa') { if (cx.aperto) { cxChiudi(); return; } var ac = diApp(e.source); if (ac && ac.f !== fa) return; if (aperta) aCasa(); return; } // X da un'app nascosta: niente
     // Tasto ricarica delle app (27/11): ricaricare dall'interno della cornice di Google lascia la pagina bianca, quindi ricarica il guscio.
     if (d.appx === 'ricarica') { try { e.source.postMessage({appx: 'ricarico'}, e.origin); } catch (x) {} var ar = diApp(e.source); if (ar) rifai(ar.f, ar.u); else if (fa) rifai(fa, url); else { var fc = D.getElementById('fc'); if (fc) rifai(fc, casa); } return; }
