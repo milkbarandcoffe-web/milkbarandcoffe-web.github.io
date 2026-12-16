@@ -58,9 +58,11 @@
   // fc = cornice di MAGICSUITE-X (resta aperta sotto), fa = cornice dell'app aperta sopra (27/11: al ritorno la suite c'e gia, niente "Carico le app").
   function apri() { D.body.innerHTML = ''; fa = null; apps = []; setTimeout(rete, 0); var f = D.createElement('iframe'); f.id = 'fc'; f.src = url; f.allow = 'clipboard-write; camera'; D.body.appendChild(f); }
   // Colore della barra del telefono e dello sfondo: quello dell'app aperta (Android lo segue; iPhone da provare).
-  // 27/11 scelta utente: contenitore tutto bianco, barre del telefono sempre bianche; il colore di ogni app resta nella sua intestazione.
+  // 27/11 scelta utente: barre sempre bianche. 16/12/2026 (Daniel): barre del telefono = colore dell'app aperta (home = colore della suite).
+  // Insieme: niente "trascina giu per aggiornare" del browser (overscroll-behavior), per ricaricare c'e il tasto della pagina.
   function colore(c) {
-    c = '#ffffff';
+    c = /^#[0-9a-fA-F]{6}$/.test(String(c || '')) ? c : C;
+    if (!D.getElementById('nopull')) { var sp = D.createElement('style'); sp.id = 'nopull'; sp.textContent = 'html,body{overscroll-behavior:none}'; D.head.appendChild(sp); }
     var m = D.querySelector('meta[name=theme-color]');
     if (!m) { m = D.createElement('meta'); m.name = 'theme-color'; D.head.appendChild(m); }
     m.content = c; D.documentElement.style.background = c; D.body.style.background = c;
@@ -141,7 +143,7 @@
   function aCasa() {
     if (fa) { fa.style.display = 'none'; apps.forEach(function (x) { if (x.f === fa) { x.via = Date.now(); if (x.ov) x.ov.style.display = 'none'; } }); fa = null; }
     if (aperta) stPop('app');
-    aperta = null; url = casa; cx.ac = ''; cx.as = '';
+    aperta = null; url = casa; cx.ac = ''; cx.as = ''; colore(C);
     if (!D.getElementById('fc')) { apri(); return; }
     if (casaWin) { try { casaWin.w.postMessage({appx: 'tornato'}, casaWin.o); } catch (x) {} }
     cxDimmi(); cxMostra();
@@ -396,5 +398,6 @@
   }
   window.addEventListener('online', rete); window.addEventListener('offline', rete);
   finestra();
+  colore(C);   // 16/12: barre col colore della suite e niente ricarica col dito da subito
   if (solo || q.get('diretto') === '1' || get('salta') === '1' || ARR || IMGQ) apri(); else guida();
 })();
