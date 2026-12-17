@@ -139,6 +139,15 @@
     }
     return null;
   }
+  // 17/12 (revisione): cornice del guscio (suite, Claudio o app) che contiene src, o null se il messaggio viene da fuori (es. una pagina che ha aperto il guscio).
+  function nostra(src) {
+    var l = [D.getElementById('fc'), cx.fr].concat(apps.map(function (x) { return x.f; }));
+    for (var k = 0, w = src; w && k < 6; k++) {
+      for (var i = 0; i < l.length; i++) if (l[i] && l[i].contentWindow === w) return l[i];
+      try { if (w === w.parent) break; w = w.parent; } catch (x) { break; }
+    }
+    return null;
+  }
   // Ritorno alla suite: la cornice dell'app si nasconde (resta caricata); la suite e gia li e si aggiorna da sola ({appx:'tornato'}).
   function aCasa() {
     if (fa) { fa.style.display = 'none'; apps.forEach(function (x) { if (x.f === fa) { x.via = Date.now(); if (x.ov) x.ov.style.display = 'none'; } }); fa = null; }
@@ -179,6 +188,7 @@
   window.addEventListener('message', function (e) {
     var d = e.data || {}, t;
     if (!/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(String(e.origin || ''))) return;
+    if (!nostra(e.source)) return; // solo dalle cornici del guscio
     // Bolla di Claudio (CLAUDIO-X 0.3, passo 2): la suite manda il link di Claudio, Claudio manda "pronto" quando la pagina e caricata.
     if (d.appx === 'claudio') { cxLink(String(d.url || '')); return; }
     if (d.appx === 'immagine?') {
@@ -210,7 +220,8 @@
     if (d.appx === 'ciao') { var ah = diApp(e.source); if (ah) ah.win = {w: e.source, o: e.origin}; return; }
     if (d.appx === 'casa') { if (cx.aperto) { cxChiudi(); return; } var ac = diApp(e.source); if (ac && ac.f !== fa) return; if (aperta) aCasa(); return; } // X da un'app nascosta: niente
     // Tasto ricarica delle app (27/11): ricaricare dall'interno della cornice di Google lascia la pagina bianca, quindi ricarica il guscio.
-    if (d.appx === 'ricarica') { try { e.source.postMessage({appx: 'ricarico'}, e.origin); } catch (x) {} var ar = diApp(e.source); if (ar) rifai(ar.f, ar.u); else if (fa) rifai(fa, url); else { var fc = D.getElementById('fc'); if (fc) rifai(fc, casa); } return; }
+    // 17/12 (revisione): chi chiede di ricaricare ricarica SE STESSO. Prima la suite o Claudio (non sono in apps) facevano ricaricare l'app aperta davanti.
+    if (d.appx === 'ricarica') { try { e.source.postMessage({appx: 'ricarico'}, e.origin); } catch (x) {} var ar = diApp(e.source), dv = nostra(e.source), fc = D.getElementById('fc'); if (ar) rifai(ar.f, ar.u); else if (dv && dv === cx.fr) rifai(cx.fr, cx.fr.src); else if (fc) rifai(fc, casa); return; }
     // Chiave nuova scritta dentro un'app aperta dalla suite: si riapre quell'app con la chiave nuova (la chiave della suite non cambia).
     if (d.appx === 'chiave' && aperta) {
       var ak = diApp(e.source); if (ak && ak.f !== fa) return; // chiave da un'app nascosta: vale quando la si riapre
@@ -239,7 +250,7 @@
   var ric = null;
   window.addEventListener('message', function (e) {
     var d = e.data || {}, src = e.source, org = String(e.origin || '');
-    if ((d.appx !== 'detta' && d.appx !== 'detta-stop') || !/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(org)) return;
+    if ((d.appx !== 'detta' && d.appx !== 'detta-stop') || !/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(org) || !nostra(src)) return;
     if (d.appx === 'detta-stop' || ric) { if (ric) { try { ric.stop(); } catch (x) {} } return; }
     var R = window.SpeechRecognition || window.webkitSpeechRecognition;
     var manda = function (o) { o.appx = 'dettato'; try { src.postMessage(o, org); } catch (x) {} };
