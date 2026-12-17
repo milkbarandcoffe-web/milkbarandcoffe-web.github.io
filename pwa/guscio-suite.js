@@ -407,6 +407,19 @@
     window.scrollTo(0, 0); if (D.scrollingElement) D.scrollingElement.scrollTop = 0; D.body.scrollTop = 0;
   }
   function rimettiPoi() { clearTimeout(rmT); rmT = setTimeout(rimetti, 120); setTimeout(rimetti, 500); }
+  // 17/12 sera (Daniel, foto: MagicPad spostata, tocco su NOTE = + ALTRO PRODOTTO, ruotando riparte): solo iPhone/iPad. Quando la tastiera
+  // si chiude, la cornice visibile cambia altezza di 1 px e poi torna: la pagina dell'app viene ricalcolata come quando si ruota lo schermo.
+  var KB = false;
+  function ricalcola() {
+    var f = fa || D.getElementById('fc'); if (!f) return;
+    f.style.height = 'calc(100% - 1px)';
+    setTimeout(function () { f.style.height = ''; }, 60);
+  }
+  if (VV && ios) VV.addEventListener('resize', function () {
+    var tast = VV.height < window.innerHeight - 80;
+    if (KB && !tast) setTimeout(ricalcola, 150);
+    KB = tast;
+  });
   if (VV) { VV.addEventListener('resize', rimettiPoi); VV.addEventListener('scroll', rimettiPoi); }
   window.addEventListener('scroll', rimettiPoi);
   window.addEventListener('focus', rimettiPoi);
