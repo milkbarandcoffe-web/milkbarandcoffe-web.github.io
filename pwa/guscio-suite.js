@@ -397,6 +397,19 @@
     D.body.appendChild(b);
   }
   window.addEventListener('online', rete); window.addEventListener('offline', rete);
+  // 17/12/2026 (Daniel: su iPad MagicPad e PRINT-X si inchiodano, ruotando ripartono). Scrivendo in un'app, iOS sposta in su la pagina del guscio
+  // per mostrare il campo e a tastiera chiusa non sempre la rimette: i tocchi finiscono nel posto sbagliato. L'app non puo rimetterla (sta in una
+  // cornice di Google), quindi lo fa il guscio: la sua pagina non scorre mai, se e spostata e la tastiera e chiusa torna a 0,0.
+  var VV = window.visualViewport, rmT = 0;
+  function rimetti() {
+    if (!window.scrollX && !window.scrollY && !(D.scrollingElement && D.scrollingElement.scrollTop)) return;
+    if (VV && VV.height < window.innerHeight - 80) return; // tastiera ancora aperta: iOS ha bisogno dello spostamento
+    window.scrollTo(0, 0); if (D.scrollingElement) D.scrollingElement.scrollTop = 0; D.body.scrollTop = 0;
+  }
+  function rimettiPoi() { clearTimeout(rmT); rmT = setTimeout(rimetti, 120); setTimeout(rimetti, 500); }
+  if (VV) { VV.addEventListener('resize', rimettiPoi); VV.addEventListener('scroll', rimettiPoi); }
+  window.addEventListener('scroll', rimettiPoi);
+  window.addEventListener('focus', rimettiPoi);
   finestra();
   colore(C);   // 16/12: barre col colore della suite e niente ricarica col dito da subito
   if (solo || q.get('diretto') === '1' || get('salta') === '1' || ARR || IMGQ) apri(); else guida();
