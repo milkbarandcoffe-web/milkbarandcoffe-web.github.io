@@ -79,7 +79,9 @@
     for (i = 0; i < apps.length; i++) if (apps[i].nome === app) { x = apps.splice(i, 1)[0]; break; }
     if (x && x.u !== u) { pronta(x); x.f.remove(); x = null; }
     if (x && !x.ok) attesa(x, c); // precaricata ma non ancora pronta
-    if (x && x.via && Date.now() - x.via > 30 * 60000) { attesa(x, c); rifai(x.f, u); } // nascosta da piu di 30 min: dati vecchi, si ricarica
+    // Nascosta da piu di 30 min: dati vecchi, si ricarica. 18/12/2026 (Daniel, pagine lente): un'app che si e presentata ({appx:'ciao'},
+    // SUITE 1.9+) al rientro aggiorna da sola dati (alRientro) e codice (svControlla): si ricarica tutta solo dopo 4 ore.
+    if (x && x.via && Date.now() - x.via > (x.win ? 240 : 30) * 60000) { attesa(x, c); rifai(x.f, u); }
     if (!x) {
       x = nuova(app, u, c, false);
       while (apps.length > MAXAPP) { var y0 = apps.shift(); pronta(y0); y0.f.remove(); }
@@ -88,6 +90,7 @@
     fa = x.f; fa.style.display = ''; x.via = 0; if (x.ov) x.ov.style.display = '';
     if (rientro && x.win) { try { x.win.w.postMessage({appx: 'rientro'}, x.win.o); } catch (y) {} }
     set('ultima', JSON.stringify({nome: app, u: u, c: c}));
+    try { var us = JSON.parse(get('uso') || '{}'); var p0 = us[app] || {n: 0}; us[app] = {u: u, c: c, n: (p0.n || 0) + 1}; set('uso', JSON.stringify(us)); } catch (y) {} // 18/12: app piu usate
     colore(c); cxChiudi(true); cxDimmi(); cxMostra(); stPush('app');
   }
   // 15/12/2026 (Daniel): tasto indietro del telefono. App aperta o Claudio aperto = un passo nella cronologia del guscio:
@@ -106,8 +109,18 @@
   function precarica() {
     if (PRE) return; PRE = true;
     var l = null; try { l = JSON.parse(get('ultima') || 'null'); } catch (x) {}
-    if (!l || !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?[\w=&%.-]*$/.test(String(l.u))) return;
-    setTimeout(function () { if (!aperta && !apps.some(function (x) { return x.nome === l.nome; })) nuova(String(l.nome), l.u, l.c, true); }, 4000);
+    // 18/12/2026 (Daniel, pagine lente): oltre all'ultima si precaricano le 2 app piu usate (es. ORDINI-X e PRINT-X), una alla volta,
+    // cosi al primo tocco sono gia pronte. Al massimo 3 cornici nascoste (memoria dell'iPad).
+    var ok = function (v) { return v && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?[\w=&%.-]*$/.test(String(v.u)); };
+    var lista = [];
+    if (ok(l)) lista.push({nome: String(l.nome), u: l.u, c: l.c});
+    try { var us = JSON.parse(get('uso') || '{}');
+      Object.keys(us).filter(function (k) { return ok(us[k]) && (!l || k !== l.nome); }).sort(function (a, b) { return (us[b].n || 0) - (us[a].n || 0); })
+        .slice(0, 2).forEach(function (k) { lista.push({nome: k, u: us[k].u, c: us[k].c}); });
+    } catch (x) {}
+    lista.forEach(function (v, i) {
+      setTimeout(function () { if (!apps.some(function (x) { return x.nome === v.nome; }) && apps.length < MAXAPP) nuova(v.nome, v.u, v.c, true); }, 4000 + i * 8000);
+    });
   }
   function rifai(f, u) { try { f.contentWindow.location.replace(u); } catch (x) { f.src = u; } }
   // Cornice nuova per un'app (nascosta = precaricata). Con 'attesa': colore e nome dell'app finche la pagina di Google non e carica.
