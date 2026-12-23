@@ -11,10 +11,16 @@ b{font-size:6vh;padding:0 4vw;text-align:center}#e{font-size:3vh}</style></head>
 <script>
 var F = ['Ciao a tutti! Sono Claude, il robot.', 'Forza ragazzi, siete bravi!', 'Ciao Daniel, buona serata! Al telefono ci penso io.'], occupato = false;
 // un solo lettore: il tocco vero sblocca quello e basta, cambiando frase resta sbloccato
-var A = F.map(function (f) { return 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=it&q=' + encodeURIComponent(f); }), a = new Audio(A[0]);
+var A, sue, a = new Audio();
+// frasi nell'indirizzo: #prima|seconda (fino a 200 lettere l'una) = le dice una volta per tocco; senza = quelle qui sopra, ogni 20 secondi
+function carica() {
+  sue = decodeURIComponent(location.hash.slice(1)).split('|').filter(String);
+  A = (sue.length ? sue : F).map(function (f) { return 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=it&q=' + encodeURIComponent(f); });
+}
+carica(); a.src = A[0];
 var p = document.getElementById('p'), t = document.getElementById('t'), e = document.getElementById('e');
 function dici(i) {
-  if (i >= A.length) { p.className = ''; occupato = false; t.textContent = ''; clearTimeout(timer); timer = setTimeout(parti, 20000); return; }
+  if (i >= A.length) { p.className = ''; occupato = false; t.textContent = ''; clearTimeout(timer); if (!sue.length) timer = setTimeout(parti, 20000); return; }
   if (a.src !== A[i]) a.src = A[i]; t.textContent = ''; e.textContent = ''; p.className = 'parla';
   a.preservesPitch = a.webkitPreservesPitch = false; a.defaultPlaybackRate = a.playbackRate = 1.15; a.volume = 1;
   a.onended = function () { dici(i + 1); };
@@ -25,4 +31,5 @@ function fine(m) { p.className = ''; occupato = false; e.textContent = 'errore: 
 var timer = 0;
 function parti() { if (occupato) return; occupato = true; dici(0); }
 p.onclick = parti;
+onhashchange = function () { clearTimeout(timer); a.pause(); occupato = false; carica(); parti(); };
 </script></body></html>
