@@ -24,5 +24,5 @@ function dici(i) {
 function fine(m) { p.className = ''; occupato = false; e.textContent = 'errore: ' + m; }
 var timer = 0;
 function parti() { if (occupato) return; occupato = true; dici(0); }
-p.onclick = function () { try { var f = document.documentElement.requestFullscreen(); if (f) f.catch(function () {}); } catch (x) {} parti(); };
+p.onclick = parti;
 </script></body></html>
