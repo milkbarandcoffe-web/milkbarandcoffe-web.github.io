@@ -1,0 +1,25 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<title>Claude parla</title>
+<!-- 23/12/2026: prova della voce e del sole sul telefono robot, in attesa del controllore nuovo. Un tocco ovunque = dice la frase. -->
+<style>html,body{margin:0;height:100%;background:#FFE9A8;font-family:sans-serif;overflow:hidden}
+#p{position:fixed;inset:0;border:0;width:100%;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh;color:#7A3E00}
+img{height:52vh;max-width:86vw;object-fit:contain}
+.parla img{animation:b .55s ease-in-out infinite alternate}
+@keyframes b{from{transform:scale(1) rotate(-3deg)}to{transform:scale(1.07) rotate(3deg)}}
+b{font-size:6vh;padding:0 4vw;text-align:center}#e{font-size:3vh}</style></head>
+<body><button id="p" aria-label="PARLA"><img src="../pwa/claudio.png" alt=""><b id="t">Ciao a tutti!</b><span id="e"></span></button>
+<script>
+var F = ['Ciao a tutti! Sono Claude, il robot.', 'Forza ragazzi, siete bravi!', 'Ciao Daniel, buona serata! Al telefono ci penso io.'], occupato = false;
+var A = F.map(function (f) { var a = new Audio(); a.preload = 'auto'; a.src = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=it&q=' + encodeURIComponent(f); return a; });
+var p = document.getElementById('p'), t = document.getElementById('t'), e = document.getElementById('e');
+function dici(i) {
+  if (i >= A.length) { p.className = ''; occupato = false; e.textContent = 'finito'; return; }
+  var a = A[i]; t.textContent = F[i]; e.textContent = ''; p.className = 'parla';
+  a.currentTime = 0; a.preservesPitch = a.webkitPreservesPitch = false; a.playbackRate = 1.15; a.volume = 1;
+  a.onended = function () { dici(i + 1); };
+  a.onerror = function () { fine('audio non caricato'); };
+  a.play().catch(function (x) { fine(x.name); });
+}
+function fine(m) { p.className = ''; occupato = false; e.textContent = 'errore: ' + m; }
+p.onclick = function () { if (occupato) return; occupato = true; dici(0); };
+</script></body></html>
