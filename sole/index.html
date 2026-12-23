@@ -10,12 +10,13 @@ b{font-size:6vh;padding:0 4vw;text-align:center}#e{font-size:3vh}</style></head>
 <body><button id="p" aria-label="PARLA"><img src="../pwa/claudio.png" alt=""><b id="t">Toccami una volta</b><span id="e"></span></button>
 <script>
 var F = ['Ciao a tutti! Sono Claude, il robot.', 'Forza ragazzi, siete bravi!', 'Ciao Daniel, buona serata! Al telefono ci penso io.'], occupato = false;
-var A = F.map(function (f) { var a = new Audio(); a.preload = 'auto'; a.src = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=it&q=' + encodeURIComponent(f); return a; });
+// un solo lettore: il tocco vero sblocca quello e basta, cambiando frase resta sbloccato
+var A = F.map(function (f) { return 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=it&q=' + encodeURIComponent(f); }), a = new Audio(A[0]);
 var p = document.getElementById('p'), t = document.getElementById('t'), e = document.getElementById('e');
 function dici(i) {
   if (i >= A.length) { p.className = ''; occupato = false; t.textContent = ''; clearTimeout(timer); timer = setTimeout(parti, 20000); return; }
-  var a = A[i]; t.textContent = ''; e.textContent = ''; p.className = 'parla';
-  a.currentTime = 0; a.preservesPitch = a.webkitPreservesPitch = false; a.playbackRate = 1.15; a.volume = 1;
+  if (a.src !== A[i]) a.src = A[i]; t.textContent = ''; e.textContent = ''; p.className = 'parla';
+  a.preservesPitch = a.webkitPreservesPitch = false; a.defaultPlaybackRate = a.playbackRate = 1.15; a.volume = 1;
   a.onended = function () { dici(i + 1); };
   a.onerror = function () { fine('audio non caricato'); };
   a.play().catch(function (x) { fine(x.name); });
