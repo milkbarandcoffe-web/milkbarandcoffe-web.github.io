@@ -210,6 +210,8 @@
       else precarica();
       return;
     }
+    // 25/12 (CLAUDIO-X 0.9): ha finito un lavoro mentre la chat era chiusa -> pallino rosso sulla bolla fino a quando la si apre.
+    if (d.appx === 'claudio-finito') { if (e.source === (cx.win && cx.win.w) && !cx.aperto) { cx.finito = true; cxMostra(); } return; }
     if (d.appx === 'claudio-pronto') { cx.win = {w: e.source, o: e.origin}; cxPronto(); return; }
     // 02/12/2026: un'app chiede di aprire Claudio con una domanda pronta (es. PIENISSIMO-X, STUDIAMOLA INSIEME). Solo nella suite (c'e il link di Claudio).
     if (d.appx === 'claudio-chiedi') {
@@ -286,7 +288,7 @@
     var ok = function (x) { return /^#[0-9a-fA-F]{6}$/.test(String(x)); };
     return {hx: ok(cx.ac) ? cx.ac : (ok(C) ? C : '#4e342e'), su: ok(cx.as) ? cx.as : (cx.ac ? '#ffffff' : (ok(SU) ? SU : '#ffffff'))};
   }
-  function cxDimmi() { if (cx.win) { var k = cxColori(); try { cx.win.w.postMessage({appx: 'inapp', nome: cxNome(), colore: k.hx, su: k.su}, cx.win.o); } catch (x) {} } }
+  function cxDimmi() { if (cx.win) { var k = cxColori(); try { cx.win.w.postMessage({appx: 'inapp', nome: cxNome(), colore: k.hx, su: k.su, aperto: cx.aperto}, cx.win.o); } catch (x) {} } }
   function cxLink(u) {
     if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?[\w=&%.-]*$/.test(u)) return;
     if (u.indexOf('bolla=1') < 0) u += '&bolla=1';
@@ -303,6 +305,7 @@
       // Claudio (immagine dell'utente, pwa/claudio.png) e la bolla: galleggia piano, bordo bianco sottile e alone nel colore dell'app sotto
       '#cxb .bb{position:absolute;left:-4px;top:-4px;width:68px;height:68px;object-fit:contain;pointer-events:none;-webkit-user-drag:none;user-select:none;animation:cxgalla 5s ease-in-out infinite;' +
         'filter:drop-shadow(0 0 1.5px rgba(255,255,255,.95)) drop-shadow(0 0 1.5px rgba(255,255,255,.8)) drop-shadow(0 3px 7px rgba(var(--cxc),.85))}' +
+      '#cxb .pt{position:absolute;right:0;top:0;width:18px;height:18px;border-radius:50%;background:#d50000;border:2px solid #fff;pointer-events:none}#cxb .pt[hidden]{display:none}' +
       '@keyframes cxgalla{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-3px) rotate(3deg)}}' +
       '@media (prefers-reduced-motion:reduce){#cxb .bb{animation:none}}' +
       '#cxo{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.28)}' +
@@ -322,7 +325,7 @@
     cxStile();
     if (!cx.bt) {
       var b = D.createElement('button'); b.id = 'cxb'; b.setAttribute('aria-label', 'CLAUDIO-X'); b.title = 'CLAUDIO-X';
-      b.innerHTML = '<img class="bb" src="/pwa/claudio.png" alt="" draggable="false">';
+      b.innerHTML = '<img class="bb" src="/pwa/claudio.png" alt="" draggable="false"><i class="pt" hidden></i>';
       var pos = null; try { pos = JSON.parse(get('cxpos') || 'null'); } catch (x) {}
       b.style.right = '12px'; b.style.bottom = 'calc(env(safe-area-inset-bottom,0px) + 96px)';
       var metti = function (l, t) {
@@ -347,6 +350,7 @@
     var kk = cxColori(), hx = kk.hx;
     cx.bt.style.setProperty('--cxc', parseInt(hx.slice(1, 3), 16) + ',' + parseInt(hx.slice(3, 5), 16) + ',' + parseInt(hx.slice(5, 7), 16));
     cx.bt.style.setProperty('--cxs', kk.su);
+    cx.bt.lastChild.hidden = !cx.finito;
     cx.bt.style.display = (cx.aperto || aperta === 'CLAUDIO-X') ? 'none' : 'flex';
   }
   // 02/12/2026: Claudio si carica in anticipo (foglio nascosto) appena il guscio riceve il suo link: al primo tocco, di solito sulla home
@@ -359,27 +363,26 @@
     f.src = cx.url + '&app=' + encodeURIComponent(cxNome());
     fg.appendChild(f); fg.appendChild(at); o.appendChild(fg);
     o.addEventListener('click', function (ev) { if (ev.target === o) cxChiudi(); });
-    D.body.appendChild(o); cx.ov = o; cx.fr = f; cx.at = at; cx.chiuso = Date.now(); cx.usato = false;
+    D.body.appendChild(o); cx.ov = o; cx.fr = f; cx.at = at;
     clearTimeout(cx.T); cx.T = setTimeout(cxPronto, 15000); // riserva: se Claudio non risponde, il cerchio sparisce comunque
   }
   function cxApri() {
     if (!cx.url) return;
     cxStile();
-    if (cx.ov && cx.usato && Date.now() - (cx.chiuso || 0) > 15 * 60000) { cx.ov.remove(); cx.ov = null; cx.fr = null; cx.win = null; } // chiusa da un po': chat nuova, non quella di prima
     if (!cx.ov) cxCrea();
-    cx.ov.style.display = 'block'; cxDimmi();
+    cx.ov.style.display = 'block'; cx.aperto = true; cx.finito = false; cxDimmi();
     var kc = cxColori(); cx.ov.style.setProperty('--cxc', parseInt(kc.hx.slice(1, 3), 16) + ',' + parseInt(kc.hx.slice(3, 5), 16) + ',' + parseInt(kc.hx.slice(5, 7), 16));
     try { // il foglio si apre dalla bolla
       var fgE = cx.ov.firstChild, rb = cx.bt.getBoundingClientRect(), rf = fgE.getBoundingClientRect();
       fgE.style.transformOrigin = (rb.left + rb.width / 2 - rf.left) + 'px ' + (rb.top + rb.height / 2 - rf.top) + 'px';
     } catch (x) {}
-    cx.aperto = true; cx.usato = true; cxMostra(); stPush('cx');
+    cxMostra(); stPush('cx');
   }
   function cxPronto() { clearTimeout(cx.T); if (cx.at) { cx.at.remove(); cx.at = null; } cxDimmi(); cxManda(); }
   // Domanda in attesa per Claudio: parte quando la sua pagina e pronta (chat nuova con la domanda gia scritta).
   function cxManda() { if (!cx.coda || !cx.win) return; var t = cx.coda; cx.coda = ''; try { cx.win.w.postMessage({appx: 'chiedi', testo: t}, cx.win.o); } catch (x) {} }
   // senza argomento chiude il foglio; con true (cambio app) lo chiude senza ridisegnare la bolla (lo fa il chiamante)
-  function cxChiudi(muto) { if (cx.aperto) stPop('cx'); if (cx.ov && cx.aperto) cx.chiuso = Date.now(); if (cx.ov) cx.ov.style.display = 'none'; cx.aperto = false; if (!muto) cxMostra(); }
+  function cxChiudi(muto) { if (cx.aperto) stPop('cx'); if (cx.ov) cx.ov.style.display = 'none'; cx.aperto = false; cxDimmi(); if (!muto) cxMostra(); }
 
   // Finestra su PC (facoltativa, APPX.finestra = {w, h}): app installata aperta sul computer -> finestra di quella misura, al centro.
   function finestra() {
