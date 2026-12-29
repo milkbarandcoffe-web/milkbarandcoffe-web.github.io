@@ -3,9 +3,10 @@
    "Impossibile aprire il file". Funziona su Chrome (Android, PC) e simili; Safari (iPhone, iPad) non lo ha: li la cornice resta normale.
    In queste cornici il browser dimentica la memoria (localStorage) delle app a ogni apertura: la tiene il guscio.
    App (SUITE 2.3, suite.html): {appx:'mem?'} -> {appx:'mem', d:{chiave: valore}}; a ogni modifica {appx:'mem+', k, v} (v null = cancella).
+   ?memoria=vecchia nel link del guscio = cornice di prima, con l'account giusto: ritrova la memoria di prima del 29/12/2026 (bozze, tocchi non inviati).
    Ogni app ha la sua memoria, riconosciuta dalla cornice che scrive (indirizzo /s/ID/), non da quello che dichiara. */
 window.CORNICE = (function () {
-  var D = document, PUO = 'credentialless' in HTMLIFrameElement.prototype, l = [], LS = window.localStorage;
+  var D = document, PUO = 'credentialless' in HTMLIFrameElement.prototype && !/[?&]memoria=vecchia(&|$)/.test(location.search), l = [], LS = window.localStorage;
   function crea() {
     var f = D.createElement('iframe');
     if (PUO) f.credentialless = true;

@@ -59,3 +59,4 @@ Con il PIN (salvato qui come `appx_evx_pin`, oppure quello della suite `appx_msx
 - In quella cornice la memoria della pagina si azzera a ogni chiusura: la tiene il guscio (`{appx:'mem?'}`, `{appx:'mem'}`, `{appx:'mem+'}`), separata per ogni app. Serve `suite.html` 2.3 o piu nuova nell'app (vedi SUITE/LEGGIMI.md in gas-codice).
 - REGOLA: ogni guscio nuovo carica `../pwa/cornice.js` prima di `guscio.js` (il modello lo fa gia); mai `createElement('iframe')` diretto. L'app deve essere ANYONE_ANONYMOUS + PIN.
 - Dopo una modifica a cornice.js alzare anche il suo `?v=`.
+- Memoria di prima del 29/12/2026 (bozza MagicPad, tocchi CONSEGNE/DISPONIBILI non inviati): non e cancellata, sta nella cornice vecchia dello stesso browser. Si ritrova con `msx/?diretto=1&memoria=vecchia` e l'account giusto attivo.
