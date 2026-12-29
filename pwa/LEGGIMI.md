@@ -53,3 +53,9 @@ La chiave/PIN/codice del dispositivo di ogni app lo tiene SEMPRE il guscio (gith
 Non e un guscio: e una pagina a se. Il QR del voucher apre `evx/?b=CODICE`. Senza PIN mostra solo il testo per il cliente (nessuna chiamata al server).
 Con il PIN (salvato qui come `appx_evx_pin`, oppure quello della suite `appx_msx_tok` se MAGICSUITE-X e installata sullo stesso telefono) chiede a EVENTI-X (POST text/plain al /exec, comandi `voucher` e `voucher_usa`) e mostra VALIDO / NON ANCORA ATTIVO / GIA USATO / SCADUTO con il tasto ANNULLA (doppio tocco). Fotocamera con BarcodeDetector (Chrome Android).
 - 16/12/2026 19:55 (Daniel): guscio suite ?v=20261216c: barre del telefono (theme-color) = colore dell app aperta (da scheda APP), in home colore della suite (#4e342e, anche meta in msx/index.html); niente "trascina giu per aggiornare" (html,body overscroll-behavior:none, stile #nopull). Provato solo con pagine finte; barra in basso Android e iPad non verificati.
+
+## Cornice senza account Google (29/12/2026, Daniel: aprire la suite con qualsiasi account)
+- `pwa/cornice.js` (caricato prima del guscio): `CORNICE.crea()` crea la cornice `credentialless`, cosi Google non vede gli account del telefono e non da piu "Impossibile aprire il file". Dove non e supportata (Safari iPhone/iPad) crea la cornice normale, come prima.
+- In quella cornice la memoria della pagina si azzera a ogni chiusura: la tiene il guscio (`{appx:'mem?'}`, `{appx:'mem'}`, `{appx:'mem+'}`), separata per ogni app. Serve `suite.html` 2.3 o piu nuova nell'app (vedi SUITE/LEGGIMI.md in gas-codice).
+- REGOLA: ogni guscio nuovo carica `../pwa/cornice.js` prima di `guscio.js` (il modello lo fa gia); mai `createElement('iframe')` diretto. L'app deve essere ANYONE_ANONYMOUS + PIN.
+- Dopo una modifica a cornice.js alzare anche il suo `?v=`.
