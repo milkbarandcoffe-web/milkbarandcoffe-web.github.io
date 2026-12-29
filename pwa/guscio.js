@@ -10,6 +10,8 @@
   var solo = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   var q = new URLSearchParams(location.search), url = A.url, dP = null;
   function get(k) { try { return LS.getItem('appx_' + A.id + '_' + k); } catch (e) { return null; } }
+  // 29/12/2026: cornici senza gli account del telefono (pwa/cornice.js); se quel file manca, cornice normale.
+  function cornice() { return window.CORNICE ? CORNICE.crea() : D.createElement('iframe'); }
   function set(k, v) { try { LS.setItem('appx_' + A.id + '_' + k, v); } catch (e) {} }
   if (A.param) {
     var t = (q.get(A.param) || q.get('c') || '').replace(/[^A-Za-z0-9]/g, '');
@@ -32,7 +34,7 @@
     '#g .box{background:#fff3e0;border-radius:12px;padding:12px;margin:12px 0}#g small{color:#777}';
   D.head.appendChild(css);
   function scrivi(h) { D.body.innerHTML = '<div id="g">' + h + '</div>'; }
-  function apri() { D.body.innerHTML = ''; var f = D.createElement('iframe'); f.src = url; f.allow = 'clipboard-write'; D.body.appendChild(f); }
+  function apri() { D.body.innerHTML = ''; var f = cornice(); f.src = url; f.allow = 'clipboard-write'; D.body.appendChild(f); }
   window.APPX_apri = function () { set('salta', '1'); apri(); };
   function fatto() {
     set('inst', '1');

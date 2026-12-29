@@ -23,6 +23,8 @@
     var l = D.createElement('link'); l.rel = 'preconnect'; l.href = h; l.crossOrigin = ''; D.head.appendChild(l);
   });
   function get(k) { try { return LS.getItem('appx_' + A.id + '_' + k); } catch (e) { return null; } }
+  // 29/12/2026: cornici senza gli account del telefono (pwa/cornice.js); se quel file manca, cornice normale.
+  function cornice() { return window.CORNICE ? CORNICE.crea() : D.createElement('iframe'); }
   function set(k, v) { try { LS.setItem('appx_' + A.id + '_' + k, v); } catch (e) {} }
   if (A.param) {
     var t = (q.get(A.param) || q.get('c') || '').replace(/[^A-Za-z0-9]/g, '');
@@ -56,7 +58,7 @@
   }
   function scrivi(h) { D.body.innerHTML = '<div id="g">' + h + '</div>'; }
   // fc = cornice di MAGICSUITE-X (resta aperta sotto), fa = cornice dell'app aperta sopra (27/11: al ritorno la suite c'e gia, niente "Carico le app").
-  function apri() { D.body.innerHTML = ''; fa = null; apps = []; setTimeout(rete, 0); var f = D.createElement('iframe'); f.id = 'fc'; f.src = url; f.allow = 'clipboard-write; camera'; D.body.appendChild(f); }
+  function apri() { D.body.innerHTML = ''; fa = null; apps = []; setTimeout(rete, 0); var f = cornice(); f.id = 'fc'; f.src = url; f.allow = 'clipboard-write; camera'; D.body.appendChild(f); }
   // Colore della barra del telefono e dello sfondo: quello dell'app aperta (Android lo segue; iPhone da provare).
   // 27/11 scelta utente: barre sempre bianche. 16/12/2026 (Daniel): barre del telefono = colore dell'app aperta (home = colore della suite).
   // Insieme: niente "trascina giu per aggiornare" del browser (overscroll-behavior), per ricaricare c'e il tasto della pagina.
@@ -125,7 +127,7 @@
   function rifai(f, u) { try { f.contentWindow.location.replace(u); } catch (x) { f.src = u; } }
   // Cornice nuova per un'app (nascosta = precaricata). Con 'attesa': colore e nome dell'app finche la pagina di Google non e carica.
   function nuova(app, u, c, nascosta) {
-    var f = D.createElement('iframe'); f.src = u; f.allow = 'clipboard-write; camera'; f.style.zIndex = '2';
+    var f = cornice(); f.src = u; f.allow = 'clipboard-write; camera'; f.style.zIndex = '2';
     if (nascosta) f.style.display = 'none';
     D.body.appendChild(f);
     var x = {nome: app, u: u, f: f, via: nascosta ? Date.now() : 0};
@@ -359,7 +361,7 @@
     var o = D.createElement('div'); o.id = 'cxo'; o.style.display = 'none';
     var fg = D.createElement('div'); fg.className = 'fg';
     var at = D.createElement('div'); at.className = 'at'; at.innerHTML = '<i></i>';
-    var f = D.createElement('iframe'); f.allow = 'clipboard-write; camera; microphone';
+    var f = cornice(); f.allow = 'clipboard-write; camera; microphone';
     f.src = cx.url + '&app=' + encodeURIComponent(cxNome());
     fg.appendChild(f); fg.appendChild(at); o.appendChild(fg);
     o.addEventListener('click', function (ev) { if (ev.target === o) cxChiudi(); });
