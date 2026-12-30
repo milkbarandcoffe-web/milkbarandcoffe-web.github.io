@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Questionari</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#fff7ec">
+<style>html,body{margin:0;height:100%;background:#fff7ec;color:#2b1a10;font:17px/1.5 system-ui,-apple-system,sans-serif}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;opacity:0}#a{padding:24px 18px;max-width:560px;margin:0 auto}</style></head>
+<body><div id="a" role="status">Un momento...</div>
+<script src="../pwa/cornice.js?v=20261229a"></script>
+<script>
+/* QUESTIONARI (gas-codice/QUESTIONARI): apre l'app senza mandare a Google gli account del telefono (cornice.js).
+   q/#CODICE = questionario di una persona; q/ = pannello di Daniel (PIN). Il codice sta dopo #: non arriva a GitHub. */
+(function(){
+  var URL_APP='https://script.google.com/macros/s/AKfycbxM1oi42T9tSphZD9ebbl73ufsUM-RFMdEHdLSoB_aVAdm-l-llQSmc_IGuy7ZjizIa/exec';
+  var a=document.getElementById('a'),f=null;
+  function apri(){
+    var t=location.hash.slice(1);
+    if(f){f.remove();f=null;}
+    if(t&&!/^[A-Za-z0-9]{32}$/.test(t)){a.textContent='Link non completo: aprilo di nuovo dal messaggio ricevuto.';return;}
+    a.textContent='Un momento...';
+    f=CORNICE.crea();f.title='Questionario';f.allow='clipboard-write';f.onload=function(){this.style.opacity=1;};
+    f.src=URL_APP+(t?'?t='+t:'');document.body.appendChild(f);
+  }
+  window.addEventListener('hashchange',apri);apri();
+})();
+</script></body></html>

@@ -60,3 +60,6 @@ Con il PIN (salvato qui come `appx_evx_pin`, oppure quello della suite `appx_msx
 - REGOLA: ogni guscio nuovo carica `../pwa/cornice.js` prima di `guscio.js` (il modello lo fa gia); mai `createElement('iframe')` diretto. L'app deve essere ANYONE_ANONYMOUS + PIN.
 - Dopo una modifica a cornice.js alzare anche il suo `?v=`.
 - Memoria di prima del 29/12/2026 (bozza MagicPad, tocchi CONSEGNE/DISPONIBILI non inviati): non e cancellata, sta nella cornice vecchia dello stesso browser. Si ritrova con `msx/?diretto=1&memoria=vecchia` e l'account giusto attivo.
+
+## q/ (30/12/2026): QUESTIONARI
+Non e un guscio installabile: e la pagina che apre QUESTIONARI in `CORNICE.crea()`, con qualsiasi account Google attivo o nessuno. `q/` = pannello di Daniel (PIN, ricordato con `mem+`), `q/#CODICE` = questionario di una persona (il codice sta dopo #, non arriva a GitHub). Codice dell'app: gas-codice/QUESTIONARI.
