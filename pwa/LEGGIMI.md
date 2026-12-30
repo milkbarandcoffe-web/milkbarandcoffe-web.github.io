@@ -63,3 +63,4 @@ Con il PIN (salvato qui come `appx_evx_pin`, oppure quello della suite `appx_msx
 
 ## q/ (30/12/2026): QUESTIONARI
 Non e un guscio installabile: e la pagina che apre QUESTIONARI in `CORNICE.crea()`, con qualsiasi account Google attivo o nessuno. `q/` = pannello di Daniel (PIN, ricordato con `mem+`), `q/#CODICE` = questionario di una persona (il codice sta dopo #, non arriva a GitHub). Codice dell'app: gas-codice/QUESTIONARI.
+Dalla 0.6 QUESTIONARI controlla se q/ risponde: finche' non e' online manda i link diretti /exec, che con piu' account Google danno errore (visto da Daniel il 30/12/2026).
